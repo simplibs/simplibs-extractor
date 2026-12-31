@@ -1,4 +1,4 @@
-# ⌨️ `cli` — The Command Line
+# ⌨️ `extractor/cli` — The Command Line
 
 The `cli` package is the **command** `simplibs-extractor`: the same extraction as `extract()`, for a person at
 a terminal or a CI job. It turns *words* into configurations, asks for what is missing, runs everything and
@@ -6,7 +6,7 @@ turns the outcome into an **exit code**.
 
 ```
 simplibs-extractor [SYSTEM] [PROFILES] [SOURCE] [-o FOLDER] [--format NAME] [--overwrite POLICY]
-                   [--no-tree] [--dry-run] [-q] [-v | -vv] [--no-color]
+                   [--no-tree] [--dry-run] [--include-secrets] [-q] [-v | -vv] [--no-color] [--version]
 simplibs-extractor --list-systems | --list-profiles SYSTEM
 simplibs-extractor init [DIRECTORY] [--profile KEY] [--force]
 ```
@@ -53,12 +53,14 @@ the prompt, logger and style libraries.
 | `SOURCE`                     | The folder to extract from.                                                                                   |
 | `-o`, `--output FOLDER`      | The output **folder** (default: the source). The file name always comes from the profile.                     |
 | `--format NAME`              | An output format; the choices are the registered ones. Default: the profile's.                                |
-| `--overwrite POLICY`         | `overwrite` (default), `unique`, `backup` or `error` — the values of [`OverwritePolicy`](README_EXTRACTOR_ANNOTATIONS.md#overwritepolicy). |
+| `--overwrite POLICY`         | `overwrite` (default, earlier outputs only), `force`, `unique`, `backup` or `error` — the values of [`OverwritePolicy`](README_EXTRACTOR_ANNOTATIONS.md#overwritepolicy). |
 | `--no-tree`                  | Leave the directory tree out of the output.                                                                   |
 | `--dry-run`                  | Plan and report, write nothing.                                                                               |
 | `-q`, `--quiet`              | Only errors; the per-run summaries are not printed.                                                           |
 | `-v`, `-vv`                  | More detail / everything (the progress messages of the run).                                                  |
 | `--no-color`                 | Plain text, no colors.                                                                                        |
+| `--include-secrets`          | Also read files that look like secrets.                                                                       |
+| `--version`                  | Print the installed version and exit.                                                                         |
 | `--list-systems`             | List the registered systems and exit.                                                                         |
 | `--list-profiles SYSTEM`     | List the profiles of one system and exit. An unknown system is an error, not an empty list.                   |
 | `init`                       | Write a local `extract_here.py` (see [`run_init`](#run_init)).                                                |
@@ -93,6 +95,7 @@ Without a terminal the same situation is a **card** that names the missing argum
 | `0`       | Everything succeeded.                                                                                |
 | `1`       | Some extraction failed, a file failed, or nothing was selected.                                      |
 | `2`       | The command was refused before anything ran: a mistyped profile, a missing source with nobody to ask, two profiles that would write the same file. |
+| `130`     | The person pressed `Ctrl+C`; `Interrupted.` is printed.                                              |
 
 `--help` and syntax errors of the arguments (an unknown option, a `--format` that is not registered) exit
 through `argparse`.
@@ -138,7 +141,9 @@ for readers who want to know exactly how the words are read, and for tests.
 * [`describe_result`](#describe_result), [`is_profile_reference`](#is_profile_reference),
   [`print_error`](#print_error), [`profile_options`](#profile_options), [`system_options`](#system_options)
 
-[⬅️ Back to main README](../README.md#-the-command-line)
+* [Errors of this package](#errors-of-this-package)
+
+[⬅️ Back to main README](../README.md#️-the-command-line)
 
 ---
 
@@ -158,7 +163,7 @@ nothing, `2` the command was refused before anything ran.
 
 **Raises:** nothing for a refused command — it is printed to standard error and becomes exit code `2`. Only
 `SimpleError` (the cards of this library and of `simplibs-cli`) is turned into a refusal; a bug keeps its
-traceback, and `Ctrl+C` is not caught.
+traceback, `Ctrl+C` prints `Interrupted.` and returns `130`.
 
 **Example usage:**
 
@@ -199,7 +204,15 @@ names every run that did not succeed, one line each, so a long output cannot hid
 
 ```python
 def run_cli(argv: Sequence[str] | None = None) -> int:
-    arguments = list(sys.argv[1:] if argv is None else argv)
+    # 1. Ctrl+C is a decision of the person, not a crash; writes are atomic, so no half output stays
+    try:
+        return _run(list(sys.argv[1:] if argv is None else argv))
+    except KeyboardInterrupt:
+        print("\nInterrupted.", file=sys.stderr)
+        return 130
+
+
+def _run(arguments: list[str]) -> int:
 
     # 1. Installed add-ons first: their profiles and formats belong in the parser's choices
     loaded, failed = load_plugins()
@@ -355,7 +368,7 @@ args.overwrite, args.add_tree, args.verbose             # -> ('overwrite', True,
 
 parser.parse_args(["-vv"]).verbose                      # -> 2        a counted flag
 parser.parse_args(["--no-tree"]).add_tree               # -> False
-parser.parse_args(["--overwrite", "clobber"])           # exits with code 2 — not one of the four policies
+parser.parse_args(["--overwrite", "clobber"])           # exits with code 2 — not one of the five policies
 ```
 
 **The choices come from the registry.** `--format` lists the registered renderers and `--overwrite` the values
@@ -388,18 +401,23 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("-o", "--output", type=Path, metavar="FOLDER", help="output FOLDER (default: the source)")
     parser.add_argument("--format", choices=list_formats(), help="output format (default: the profile's)")
     parser.add_argument("--overwrite", choices=get_args(OverwritePolicy), default="overwrite",
-                        help="what to do when the output exists (default: overwrite)")
+                        help="what to do when the output exists (default: overwrite, which replaces only\n"
+                             "earlier outputs; force replaces any file)")
     parser.add_argument("--no-tree", dest="add_tree", action="store_false", default=True,
                         help="leave the directory tree out of the output")
     parser.add_argument("--dry-run", action="store_true", default=None,
                         help="plan and report, write nothing")
+
+    parser.add_argument("--include-secrets", action="store_true",
+                        help="also read files that look like secrets (.env.local, *.pem, id_rsa)")
 
     # 3. How much to say
     parser.add_argument("-q", "--quiet", action="store_true", help="only errors")
     parser.add_argument("-v", "--verbose", action="count", default=0, help="more detail (-vv for everything)")
     parser.add_argument("--no-color", action="store_true", help="plain text, no colors")
 
-    # 4. Questions about the registry, answered without extracting
+    # 4. Questions about the registry and the tool, answered without extracting
+    parser.add_argument("--version", action="version", version=f"%(prog)s {package_version()}")
     parser.add_argument("--list-systems", action="store_true", help="list the registered systems and exit")
     parser.add_argument("--list-profiles", metavar="SYSTEM", help="list the profiles of a system and exit")
 
@@ -428,7 +446,7 @@ disk second.
 not changed, so the caller can still see what was typed.
 
 **Raises:**
-`ParamError` (`EXTRACTOR_CONFIG_INVALID`) — full profile keys are followed by two more words.
+`ParamError` (`EXTRACTOR_CONFIG_INVALID_ERROR`) — full profile keys are followed by two more words.
 
 **Example usage:**
 
@@ -503,9 +521,9 @@ def normalize_positionals(args: argparse.Namespace) -> argparse.Namespace:
 **Returns:** the full keys as a `list[str]`, in the order given.
 
 **Raises:**
-`StateError` (`CLI_NOT_INTERACTIVE`, from `simplibs-cli`) — profiles are missing and there is nobody to ask.
-`ParamError` (`EXTRACTOR_CONFIG_INVALID`) — the chosen system has no registered profile.
-`ParamError` (`EXTRACTOR_PROFILE_INVALID`) — from `expand_profile_keys`, e.g. a name without a system.
+`StateError` (`CLI_NOT_INTERACTIVE_ERROR`, from `simplibs-cli`) — profiles are missing and there is nobody to ask.
+`ParamError` (`EXTRACTOR_CONFIG_INVALID_ERROR`) — the chosen system has no registered profile.
+`ParamError` (`EXTRACTOR_PROFILE_INVALID_ERROR`) — from `expand_profile_keys`, e.g. a name without a system.
 
 **Example usage:**
 
@@ -576,7 +594,7 @@ line first, question second, card instead of a hang.
 **Returns:** the normalized `Path` of an existing folder.
 
 **Raises:**
-`StateError` (`CLI_NOT_INTERACTIVE`) — the source is missing or is not a folder, and there is nobody to ask.
+`StateError` (`CLI_NOT_INTERACTIVE_ERROR`) — the source is missing or is not a folder, and there is nobody to ask.
 
 **Example usage:**
 
@@ -697,8 +715,8 @@ result.
 the output folder is `-o`, or the source itself.
 
 **Raises:**
-`NotFoundError` (`EXTRACTOR_PROFILE_NOT_FOUND`) — a key is not registered.
-`ParamError` (`EXTRACTOR_CONFIG_INVALID`) — the output folder is a file, or two profiles would write the same
+`NotFoundError` (`EXTRACTOR_PROFILE_NOT_FOUND_ERROR`) — a key is not registered.
+`ParamError` (`EXTRACTOR_CONFIG_INVALID_ERROR`) — the output folder is a file, or two profiles would write the same
 file.
 
 **Example usage:**
@@ -753,6 +771,7 @@ def build_configs(
             overwrite=args.overwrite,
             dry_run=dry_run,
             add_tree=args.add_tree,
+            include_secrets=args.include_secrets,
         )
         for key in keys
     ]
@@ -784,7 +803,7 @@ def build_configs(
 **Returns:** `True` if a list was printed (the command is finished), `False` if no list was asked for.
 
 **Raises:**
-`ParamError` (`EXTRACTOR_CONFIG_INVALID`) — `--list-profiles` names a system without profiles.
+`ParamError` (`EXTRACTOR_CONFIG_INVALID_ERROR`) — `--list-profiles` names a system without profiles.
 
 **Example usage:**
 
@@ -972,4 +991,14 @@ def system_options() -> dict[str, str]:
 
 ---
 
-[⬅️ Back to main README](../README.md#-the-command-line)
+### Errors of this package
+
+| Error name | Card | Wraps | Raised by | When |
+|---|---|---|---|---|
+| `EXTRACTOR_CONFIG_INVALID_ERROR` | `ParamError` | `ValueError` | `run_cli`, `run_init` | The command-line words cannot be used: an unknown system, too many positionals, `-o` is a file, two profiles write one file |
+
+Every card also carries the mark `SimplibsExtractorError`.
+
+---
+
+[⬅️ Back to main README](../README.md#️-the-command-line)

@@ -16,7 +16,7 @@ def test_the_two_built_in_formats_are_registered_with_their_renderers() -> None:
 
 
 def test_calling_it_again_does_not_fail() -> None:
-    """Importing the package twice (or reloading it) must not break on the library's own formats."""
+    # Importing the package twice (or reloading it) must not break on the library's own formats.
     register_builtin_renderers()
     register_builtin_renderers()
     assert get_renderer("markdown") is render_markdown

@@ -52,7 +52,7 @@ def test_the_marker_is_the_first_line() -> None:
 @pytest.mark.parametrize("title", ["T", "A very long title " * 20, "Příliš žluťoučký kůň"])
 @pytest.mark.parametrize("has_entries", [False, True])
 def test_the_marker_is_always_within_the_scanned_head(add_tree, title, has_entries) -> None:
-    """The read phase only looks at the first lines: the marker must never be pushed out of them."""
+    # The read phase only looks at the first lines: the marker must never be pushed out of them.
     entries = [Entry("a.py", ".py", "x = 1\n")] if has_entries else []
     output = render_markdown(entries, _context(add_tree=add_tree, title=title))
     head = "\n".join(output.splitlines()[:MARKER_SCAN_LINES])
@@ -116,7 +116,6 @@ def test_diacritics_are_kept() -> None:
 
 
 def test_text_that_contains_a_fence_does_not_break_the_block() -> None:
-    """A Markdown file that shows a code block must come out as one block."""
     text = "Use it like this:\n```python\nprint(1)\n```\nDone.\n"
     output = render_markdown([Entry("README.md", ".md", text)], _context())
     assert _blocks(output) == [("markdown", text.rstrip("\n"))]
@@ -207,7 +206,7 @@ def test_any_sequence_of_entries_works() -> None:
 
 
 def test_the_output_is_recognized_as_generated_when_it_is_read_again(tmp_path) -> None:
-    """Second run over the same folder: the first output must not be extracted into the second."""
+    # Second run over the same folder: the first output must not be extracted into the second.
     path = tmp_path / "out.md"
     path.write_text(render_markdown([Entry("a.py", ".py", "x = 1\n")], _context(add_tree=True)), encoding="utf-8")
 

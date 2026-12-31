@@ -93,7 +93,7 @@ def test_the_relative_path_is_written_as_it_is() -> None:
 @pytest.mark.parametrize("title", ["T", "A very long title " * 20, "Příliš žluťoučký kůň"])
 @pytest.mark.parametrize("has_entries", [False, True])
 def test_the_marker_is_the_first_line(add_tree, title, has_entries) -> None:
-    """The read phase only looks at the first lines: the marker is always on the very first one."""
+    # The read phase only looks at the first lines: the marker is always on the very first one.
     entries = [Entry("a.py", ".py", "x = 1\n")] if has_entries else []
     lines = render_plain(entries, _context(add_tree=add_tree, title=title)).splitlines()
     assert lines[0] == f"# {GENERATED_MARKER}"

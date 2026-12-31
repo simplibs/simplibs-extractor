@@ -1,4 +1,4 @@
-# 🧩 `registry` — Profiles, Renderers and Languages by Name
+# 🧩 `extractor/registry` — Profiles, Renderers and Languages by Name
 
 The `registry` package is where the extractor keeps **what can be chosen by name**: the **profiles**
 (`"python/code-clean"`) the **output formats** (`"markdown"`) and the **code-fence languages** of file suffixes (`".py"` → `"python"`). Everything that is chosen by a word — the
@@ -94,6 +94,7 @@ the package never fails on them.
 * [`register_language`](#register_language)
 * [`get_language`](#get_language)
 * [`list_languages`](#list_languages)
+* [Errors of this package](#errors-of-this-package)
 
 [⬅️ Back to main README](../README.md#-profiles-registry-and-add-ons)
 
@@ -113,7 +114,7 @@ the package never fails on them.
 **Returns:** the registered `Profile`, so the call can be used as an expression.
 
 **Raises:**
-`AlreadyExistsError` (`EXTRACTOR_PROFILE_EXISTS`) — the key is taken and `replace_existing` is `False`.
+`AlreadyExistsError` (`EXTRACTOR_PROFILE_EXISTS_ERROR`) — the key is taken and `replace_existing` is `False`.
 `ValidationError` — `profile` is not a `Profile`.
 
 **Example usage:**
@@ -141,12 +142,13 @@ change what `profile="demo/python-only"` means everywhere in the process.
 <summary>🔍 Under the hood</summary>
 
 ```python
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def register_profile(
     profile: Profile,
     *,
     replace_existing: bool = False,
 ) -> Profile:
+
     # 1. Refuse a taken key unless replacing was asked for
     if profile.key in PROFILE_REGISTRY and not replace_existing:
         raise_profile_exists_error(profile.key)
@@ -175,7 +177,7 @@ def register_profile(
 **Returns:** the registered `Profile`.
 
 **Raises:**
-`NotFoundError` (`EXTRACTOR_PROFILE_NOT_FOUND`) — no profile has this key; the card lists the registered keys.
+`NotFoundError` (`EXTRACTOR_PROFILE_NOT_FOUND_ERROR`) — no profile has this key; the card lists the registered keys.
 
 **Example usage:**
 
@@ -197,8 +199,9 @@ one-glance fix. The card has a second hint for the other usual cause: the profil
 <summary>🔍 Under the hood</summary>
 
 ```python
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def get_profile(key: str) -> Profile:
+
     # 1. Look the key up
     profile = PROFILE_REGISTRY.get(key)
 
@@ -253,8 +256,9 @@ a stable order. The result is a copy, so the registry cannot be changed through 
 <summary>🔍 Under the hood</summary>
 
 ```python
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def list_profiles(system: str | None = None) -> list[Profile]:
+
     # 1. Sort by key so listings are stable
     profiles = sorted(PROFILE_REGISTRY.values(), key=lambda profile: profile.key)
 
@@ -294,8 +298,9 @@ names it**. It feeds `--list-systems` and the first question of the interactive 
 <summary>🔍 Under the hood</summary>
 
 ```python
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def list_systems() -> list[str]:
+
     # 1. Each profile names its system; a set removes the repeats
     return sorted({profile.system for profile in PROFILE_REGISTRY.values()})
 ```
@@ -321,7 +326,7 @@ keys, so the command line and the Python API agree.
 **Returns:** a `list[str]` of full keys, in the order given.
 
 **Raises:**
-`ParamError` (`EXTRACTOR_PROFILE_INVALID`) — a name has no system and none was given, or no name was given at all.
+`ParamError` (`EXTRACTOR_PROFILE_INVALID_ERROR`) — a name has no system and none was given, or no name was given at all.
 
 **Example usage:**
 
@@ -349,11 +354,12 @@ exists.
 <summary>🔍 Under the hood</summary>
 
 ```python
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def expand_profile_keys(
     system: str | None,
     names: str | Sequence[str],
 ) -> list[str]:
+
     # 1. One text and a sequence are handled alike: split every item on commas
     items = [names] if isinstance(names, str) else list(names)
     parts = [part.strip() for item in items for part in item.split(",")]
@@ -464,7 +470,7 @@ if profile is None:
 **Returns:** `None`.
 
 **Raises:**
-`ParamError` (`EXTRACTOR_CONFIG_INVALID`) — the name is taken and `replace_existing` is `False`.
+`ParamError` (`EXTRACTOR_CONFIG_INVALID_ERROR`) — the name is taken and `replace_existing` is `False`.
 `ValidationError` — the name is not of the shape of a format name (`"Names"`, `""`, `"my format"`).
 
 **Example usage:**
@@ -498,13 +504,14 @@ text"*, because it sits to the left of the render phase.
 <summary>🔍 Under the hood</summary>
 
 ```python
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def register_renderer(
     name: OutputFormat,
     func: Callable[..., str],
     *,
     replace_existing: bool = False,
 ) -> None:
+
     # 1. Refuse a taken name unless replacing was asked for
     if name in RENDERER_REGISTRY and not replace_existing:
         raise_renderer_exists_error(name)
@@ -539,7 +546,7 @@ exists**.
 **Returns:** the renderer function, a `Callable[..., str]`.
 
 **Raises:**
-`ParamError` (`EXTRACTOR_CONFIG_INVALID`) — no renderer has this name; the card lists the known formats.
+`ParamError` (`EXTRACTOR_CONFIG_INVALID_ERROR`) — no renderer has this name; the card lists the known formats.
 
 **Example usage:**
 
@@ -561,8 +568,9 @@ get_renderer("html")                                    # raises ParamError — 
 <summary>🔍 Under the hood</summary>
 
 ```python
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def get_renderer(name: str) -> Callable[..., str]:
+
     # 1. Look the name up
     renderer = RENDERER_REGISTRY.get(name)
 
@@ -609,8 +617,9 @@ from a fixed list — a format you register appears in the command's help withou
 <summary>🔍 Under the hood</summary>
 
 ```python
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def list_formats() -> list[str]:
+
     # 1. Sorted names of the registered renderers
     return sorted(RENDERER_REGISTRY)
 ```
@@ -623,6 +632,140 @@ parser.add_argument("--format", choices=list_formats(), help="output format (def
 </details>
 
 [▲ Back to top](#-table-of-contents)
+
+---
+
+### `register_language`
+
+Adds the language that the Markdown output writes after the fence of a file suffix.
+
+**Parameters:**
+* `suffix` (*str*): The suffix with its dot, lowercase (`".lua"`).
+* `language` (*str*): The language name; no whitespace and no backticks.
+* `replace_existing` (*bool*, keyword-only, default `False`): Allows a taken suffix to get a new language.
+
+**Raises:**
+* `ParamError` (`EXTRACTOR_CONFIG_INVALID_ERROR`): the suffix or the language has an unusable shape, or the suffix is taken.
+
+**Example usage:**
+```python
+from simplibs.extractor import get_language, register_language
+
+register_language(".lua", "lua", replace_existing=True)
+get_language(".lua")                             # -> 'lua'
+register_language("lua", "lua")                  # -> raises: the suffix has no dot
+```
+
+**Under the hood:**
+
+```python
+@validate_call(exception=SimplibsExtractorError)
+def register_language(
+    suffix: str,
+    language: str,
+    *,
+    replace_existing: bool = False,
+) -> None:
+
+    # 1. A suffix a file can have: a dot, something after it, lowercase, no whitespace
+    if len(suffix) < 2 or not suffix.startswith(".") or suffix != suffix.lower() or any(char.isspace() for char in suffix):
+        raise_language_suffix_error(suffix)
+
+    # 2. The language ends up in the opening fence: not empty, no whitespace, no backticks
+    if not language or any(char.isspace() or char == "`" for char in language):
+        raise_language_name_error(language)
+
+    # 3. Refuse a taken suffix unless replacing was asked for
+    if suffix in LANGUAGE_REGISTRY and not replace_existing:
+        raise_language_exists_error(suffix)
+
+    # 4. Store
+    LANGUAGE_REGISTRY[suffix] = language
+```
+
+[▲ Back to top](#-table-of-contents)
+
+---
+
+### `get_language`
+
+Returns the fence language of a suffix, whatever its case.
+
+**Parameters:**
+* `suffix` (*str*): The suffix with its dot.
+
+**Returns:**
+* `str | None`: The language, or `None` if nobody registered the suffix.
+
+**Raises:**
+* It raises no cards of its own.
+
+**Example usage:**
+```python
+from simplibs.extractor import get_language
+
+get_language(".PY")                              # -> 'python'
+get_language(".unknown")                         # -> None
+```
+
+**Under the hood:**
+
+```python
+@validate_call(exception=SimplibsExtractorError)
+def get_language(suffix: str) -> str | None:
+
+    # 1. Look the suffix up, lowercased like the keys
+    return LANGUAGE_REGISTRY.get(suffix.lower())
+```
+
+[▲ Back to top](#-table-of-contents)
+
+---
+
+### `list_languages`
+
+Returns all registered languages, sorted by suffix, as a new dictionary.
+
+**Parameters:**
+* It takes none.
+
+**Returns:**
+* `dict[str, str]`: Suffix to language.
+
+**Raises:**
+* It raises no cards of its own.
+
+**Example usage:**
+```python
+from simplibs.extractor import list_languages
+
+list_languages()[".py"]                          # -> 'python'
+```
+
+**Under the hood:**
+
+```python
+@validate_call(exception=SimplibsExtractorError)
+def list_languages() -> dict[str, str]:
+
+    # 1. A sorted copy of the registry
+    return dict(sorted(LANGUAGE_REGISTRY.items()))
+```
+
+[▲ Back to top](#-table-of-contents)
+
+---
+
+### Errors of this package
+
+| Error name | Card | Wraps | Raised by | When |
+|---|---|---|---|---|
+| `EXTRACTOR_PROFILE_EXISTS_ERROR` | `AlreadyExistsError` | `ValueError` | `register_profile` | The key is taken and `replace_existing` is `False` |
+| `EXTRACTOR_PROFILE_NOT_FOUND_ERROR` | `NotFoundError` | `LookupError` | `get_profile` | The key is not registered |
+| `EXTRACTOR_PROFILE_INVALID_ERROR` | `ParamError` | `ValueError` | `expand_profile_keys` | No name is given, or a name has no system |
+| `EXTRACTOR_CONFIG_INVALID_ERROR` | `ParamError` | `ValueError` | `register_renderer`, `get_renderer`, `register_language` | A name is taken or unknown, or a suffix or a language has an unusable shape |
+
+Every card also carries the mark `SimplibsExtractorError`.
 
 ---
 

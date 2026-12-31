@@ -66,7 +66,7 @@ def test_a_ratio_that_is_not_positive_gives_a_config_invalid_card(subtests, rati
         invalid_params=("abc", ratio),
         valid_params=("abc",),
         exception_type=ParamError,
-        error_name="EXTRACTOR_CONFIG_INVALID",
+        error_name="EXTRACTOR_CONFIG_INVALID_ERROR",
         label="parameter 'chars_per_token'",
         value=ratio,
         problem="The number of characters per token must be positive.",

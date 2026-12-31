@@ -1,4 +1,4 @@
-# 📜 `scripts` — The Extractor Inside a Project Folder
+# 📜 `extractor/scripts` — The Extractor Inside a Project Folder
 
 The `scripts` package puts the extractor **into a project**: a two-line script that lies in the folder it
 should extract, says only *which profile*, and needs no command line, no paths and no configuration. Where the
@@ -49,6 +49,7 @@ switch themselves off when the output is not a terminal (a pipe, a file, a log).
 * [`generate_local_script`](#generate_local_script)
 * [`render_script`](#render_script)
 * [`print_result`](#print_result) *(private helper)*
+* [Errors of this package](#errors-of-this-package)
 
 [⬅️ Back to main README](../README.md#-scripts--two-lines-in-a-folder)
 
@@ -72,9 +73,9 @@ switch themselves off when the output is not a terminal (a pipe, a file, a log).
 **Returns:** the [`ExtractionResult`](README_EXTRACTOR_DEFINITIONS.md#extractionresult) of the extraction.
 
 **Raises:**
-`ParamError` (`EXTRACTOR_CONFIG_INVALID`) — `output_name` is not a plain file name; anything else `extract`
+`ParamError` (`EXTRACTOR_CONFIG_INVALID_ERROR`) — `output_name` is not a plain file name; anything else `extract`
 refuses.
-`NotFoundError` (`EXTRACTOR_PROFILE_NOT_FOUND`, `EXTRACTOR_SOURCE_NOT_FOUND`) — an unknown profile, or an
+`NotFoundError` (`EXTRACTOR_PROFILE_NOT_FOUND_ERROR`, `EXTRACTOR_SOURCE_NOT_FOUND_ERROR`) — an unknown profile, or an
 `anchor` that is neither a file nor a folder.
 
 **Example usage:**
@@ -113,7 +114,7 @@ Extraction: generic/all
   target : /home/me/my_project/extraction.md (written)
   files  : 4 ok, 1 skipped, 0 errors
   size   : 133 B in -> 502 B out (~115 tokens)
-  skipped: logo.png (not a text file)
+  skipped: logo.png (binary or not UTF-8 text)
 ```
 
 **What is derived, and what wins.** The function fills in what follows from where the script lies; **what you
@@ -168,7 +169,7 @@ def extract_here(
 
     # 2. A key may belong to an add-on that has not registered yet: let the installed ones do it first
     if isinstance(profile, str):
-        load_plugins()
+        load_plugins_or_warn()
 
     # 3. The profile is resolved now: its output name is needed and a typo should fail first
     chosen = resolve_profile(profile)
@@ -195,7 +196,7 @@ def extract_here(
     return result
 ```
 
-An `anchor` that does not exist is treated as a folder, so the run ends with `EXTRACTOR_SOURCE_NOT_FOUND` — the
+An `anchor` that does not exist is treated as a folder, so the run ends with `EXTRACTOR_SOURCE_NOT_FOUND_ERROR` — the
 same card a missing source gets anywhere else.
 
 </details>
@@ -220,8 +221,8 @@ command line. On the command line the same is `simplibs-extractor init`.
 **Returns:** the `Path` of the written script (normalized and absolute).
 
 **Raises:**
-`ParamError` (`EXTRACTOR_CONFIG_INVALID`) — the file name does not end with `.py`.
-`NotFoundError` (`EXTRACTOR_PROFILE_NOT_FOUND`) — the profile is not registered.
+`ParamError` (`EXTRACTOR_CONFIG_INVALID_ERROR`) — the file name does not end with `.py`.
+`NotFoundError` (`EXTRACTOR_PROFILE_NOT_FOUND_ERROR`) — the profile is not registered.
 `AlreadyExistsError` — the script exists and `overwrite` is `False`. This is the card of `simplibs-file`, not
 one of the extractor's.
 
@@ -254,6 +255,9 @@ if __name__ == "__main__":
     extract_here(__file__, profile='python/code-clean')
 ```
 
+**Only a key is accepted.** The script runs in a new process, where a `Profile` object built by the caller does
+not exist; passing one raises `ParamError`. A failed add-on is reported as a warning.
+
 **An existing script is not replaced quietly.** It may have been edited. `overwrite=True` has to be asked for,
 and the card that refuses is the one `simplibs-file` already raises.
 
@@ -277,7 +281,7 @@ skips the lookup.
 ```python
 def generate_local_script(
     path: PathLike,
-    profile: Profile | str | None = None,
+    profile: str | None = None,
     *,
     overwrite: bool = False,
 ) -> Path:
@@ -291,14 +295,18 @@ def generate_local_script(
     if target.suffix != ".py":
         raise_not_python_script_error(target)
 
-    # 3. A key may belong to an add-on that has not registered yet: let the installed ones do it first
-    if isinstance(profile, str):
-        load_plugins()
+    # 3. The script can only remember a key
+    if profile is not None and not isinstance(profile, str):
+        raise_profile_object_error(profile)
 
-    # 4. The profile is resolved now, so a typo fails before anything is written
+    # 4. A key may belong to an add-on that has not registered yet: let the installed ones do it first
+    if isinstance(profile, str):
+        load_plugins_or_warn()
+
+    # 5. The profile is resolved now, so a typo fails before anything is written
     key = resolve_profile(profile).key
 
-    # 5. Written atomically; `overwrite=False` makes the file library refuse an existing script
+    # 6. Written atomically; `overwrite=False` makes the file library refuse an existing script
     return write_text(target, render_script(target.name, key), overwrite=overwrite)
 ```
 
@@ -383,6 +391,17 @@ def print_result(result: ExtractionResult) -> None:
 </details>
 
 [▲ Back to top](#-table-of-contents)
+
+---
+
+### Errors of this package
+
+| Error name | Card | Wraps | Raised by | When |
+|---|---|---|---|---|
+| `EXTRACTOR_CONFIG_INVALID_ERROR` | `ParamError` | `ValueError` | `extract_here`, `generate_local_script` | The output name or the script name is unusable |
+| `EXTRACTOR_CONFIG_INVALID_ERROR` | `ParamError` | `TypeError` | `generate_local_script` | `profile` is an object and not a key |
+
+Every card also carries the mark `SimplibsExtractorError`.
 
 ---
 

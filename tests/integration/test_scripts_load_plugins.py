@@ -2,6 +2,7 @@ import importlib.metadata
 from types import SimpleNamespace
 
 import pytest
+from simplibs.exception import ParamError
 from simplibs.exception import NotFoundError
 from simplibs.extractor import Profile, extract_here, generate_local_script, register_profile
 from simplibs.extractor.constants import PLUGIN_GROUP
@@ -59,8 +60,6 @@ def project(tmp_path):
 # ----------------------------------------------------------------------------- extract_here
 
 def test_extract_here_loads_the_addon_of_a_key(fake_addon, project) -> None:
-    """A key of an add-on that is installed but not yet registered works."""
-
     folder, script = project
 
     result = extract_here(script, profile=KEY, quiet=True)
@@ -71,8 +70,7 @@ def test_extract_here_loads_the_addon_of_a_key(fake_addon, project) -> None:
 
 
 def test_extract_here_twice_is_safe(fake_addon, project) -> None:
-    """The add-ons are loaded on every call; registering again must change nothing."""
-
+    # The add-ons are loaded on every call; registering again must change nothing.
     folder, script = project
 
     first = extract_here(script, profile=KEY, quiet=True)
@@ -82,8 +80,6 @@ def test_extract_here_twice_is_safe(fake_addon, project) -> None:
 
 
 def test_extract_here_unknown_key_still_fails_clearly(no_addons, project) -> None:
-    """With no add-on installed the card is still the one that lists the registered keys."""
-
     _, script = project
 
     with pytest.raises(NotFoundError):
@@ -91,8 +87,7 @@ def test_extract_here_unknown_key_still_fails_clearly(no_addons, project) -> Non
 
 
 def test_extract_here_profile_object_does_not_look_for_addons(forbidden_lookup, project) -> None:
-    """A `Profile` needs nothing found."""
-
+    # A `Profile` needs nothing found.
     folder, script = project
     profile = Profile(system="fake", name="direct", output_name="direct.md")
 
@@ -103,8 +98,6 @@ def test_extract_here_profile_object_does_not_look_for_addons(forbidden_lookup, 
 
 
 def test_extract_here_default_profile_does_not_look_for_addons(forbidden_lookup, project) -> None:
-    """`None` means the built-in `generic/all`, which is always registered."""
-
     folder, script = project
 
     result = extract_here(script, quiet=True)
@@ -116,8 +109,6 @@ def test_extract_here_default_profile_does_not_look_for_addons(forbidden_lookup,
 # ----------------------------------------------------------------------------- generate_local_script
 
 def test_generate_local_script_loads_the_addon_of_a_key(fake_addon, tmp_path) -> None:
-    """A script for a profile of an installed add-on can be written."""
-
     written = generate_local_script(tmp_path, profile=KEY)
 
     assert written == tmp_path / "extract_here.py"
@@ -125,19 +116,12 @@ def test_generate_local_script_loads_the_addon_of_a_key(fake_addon, tmp_path) ->
 
 
 def test_generate_local_script_unknown_key_writes_nothing(no_addons, tmp_path) -> None:
-    """A key nobody provides fails before anything is written."""
-
     with pytest.raises(NotFoundError):
         generate_local_script(tmp_path, profile=KEY)
 
     assert not (tmp_path / "extract_here.py").exists()
 
 
-def test_generate_local_script_profile_object_does_not_look_for_addons(forbidden_lookup, tmp_path) -> None:
-    """A `Profile` needs nothing found."""
-
-    profile = Profile(system="fake", name="direct")
-
-    written = generate_local_script(tmp_path, profile=profile)
-
-    assert "fake/direct" in written.read_text(encoding="utf-8")
+def test_generate_local_script_profile_object_is_refused_without_looking_for_addons(forbidden_lookup, tmp_path) -> None:
+    with pytest.raises(ParamError):
+        generate_local_script(tmp_path, profile=Profile(system="fake", name="direct"))

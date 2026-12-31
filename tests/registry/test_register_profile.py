@@ -15,7 +15,7 @@ def test_registers_a_profile_under_its_key() -> None:
 
 
 def test_returns_the_registered_profile() -> None:
-    """So the call can be used as an expression."""
+    # So the call can be used as an expression.
     profile = Profile("python", "code")
     assert register_profile(profile) is profile
 
@@ -29,14 +29,13 @@ def test_two_profiles_of_one_system_live_side_by_side() -> None:
 
 
 def test_taken_key_gives_an_already_exists_card(subtests) -> None:
-    """A second profile under a taken key is refused (the built-in key is taken from the start)."""
     assert_exception_function(
         subtests,
         lambda profile: register_profile(profile),
         invalid_params=(GENERIC_ALL,),
         valid_params=(Profile("python", "new"),),
         exception_type=AlreadyExistsError,
-        error_name="EXTRACTOR_PROFILE_EXISTS",
+        error_name="EXTRACTOR_PROFILE_EXISTS_ERROR",
         label=f"profile '{DEFAULT_PROFILE_KEY}'",
         value=DEFAULT_PROFILE_KEY,
         verbose=False,

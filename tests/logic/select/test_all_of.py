@@ -13,7 +13,6 @@ def test_only_nones_give_none() -> None:
 
 
 def test_one_rule_is_returned_as_it_is() -> None:
-    """Nothing to combine, nothing is wrapped."""
     rule = IsTyping(int)
     assert all_of(rule) is rule
     assert all_of(None, rule, None) is rule
@@ -40,7 +39,6 @@ def test_three_rules_need_all_three() -> None:
 
 
 def test_combined_rule_is_a_well_formed_rule(subtests) -> None:
-    """The result keeps the whole Rule contract (booleans, validate modes, diagnostic card)."""
     assert_rule_contract(
         subtests,
         all_of(IsTyping(int), IsTyping(bool)),

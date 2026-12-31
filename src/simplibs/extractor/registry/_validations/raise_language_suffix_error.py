@@ -1,5 +1,7 @@
 from typing import NoReturn
 from simplibs.exception import ParamError
+# Outers
+from ...exceptions import SimplibsExtractorError
 
 
 def raise_language_suffix_error(suffix: str) -> NoReturn:
@@ -11,13 +13,13 @@ def raise_language_suffix_error(suffix: str) -> NoReturn:
 
     # 1. Raise structured ParamError wrapping a ValueError
     raise ParamError(
-        error_name="EXTRACTOR_CONFIG_INVALID",
+        error_name="EXTRACTOR_CONFIG_INVALID_ERROR",
         label="parameter 'suffix'",
         value=suffix,
         problem=f"{suffix!r} is not a usable file suffix.",
         expected="A lowercase suffix that starts with a dot and has at least one more character, without whitespace (\".mjs\").",
         how_to_fix="Write the suffix as the scanner sees it: lowercase, with the dot.",
-        exception=ValueError,
+        exception=(SimplibsExtractorError, ValueError),
     )
 
 

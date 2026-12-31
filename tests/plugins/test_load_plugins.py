@@ -130,8 +130,7 @@ def test_an_add_on_that_is_not_callable_is_reported() -> None:
 
 
 def test_a_card_of_the_add_on_is_reported_as_one_line() -> None:
-    """An add-on that registers a taken key gets the card of the registry - shortened to a line."""
-
+    # An add-on that registers a taken key gets the card of the registry - shortened to a line.
     def plugin():
         register_profile(Profile("generic", "all"))
 
@@ -176,7 +175,6 @@ def test_an_interrupt_is_not_swallowed() -> None:
 # ---------------------------------------------------------------- a real entry point object
 
 def test_a_real_entry_point_object_is_loaded(monkeypatch) -> None:
-    """`importlib.metadata.EntryPoint` imports the module and takes the named function out of it."""
     module = types.ModuleType("extractor_test_fake_addon")
     module.register = _register_profile_plugin
     monkeypatch.setitem(sys.modules, "extractor_test_fake_addon", module)

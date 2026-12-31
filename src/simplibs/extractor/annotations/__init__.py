@@ -19,6 +19,7 @@ Plain imports, no `__all__` (the package root decides what is public).
 | `OutputFormat`    | Annotated Type  | The name of an output format.                           |
 | `OverwritePolicy` | Literal Type    | What to do when the output exists.                      |
 | `StepsSpec`       | Union Type      | One action, a suffix -> action mapping, or nothing.     |
+| `_helpers` | Folder | Private helpers of this folder. |
 
 ## Changed in Batch 2
 `is_output_format` is no longer re-exported: `Profile` is now checked by

@@ -4,13 +4,14 @@ from simplibs.path import PathLike
 from simplibs.rules import Rule
 from simplibs.validate import validate_dataclass
 # Outers
+from ..exceptions import SimplibsExtractorError
 from ..annotations import OutputFormat, OverwritePolicy
 from ..constants import DEFAULT_MAX_FILE_SIZE
 # Inners
 from .Profile import Profile
 
 
-@validate_dataclass
+@validate_dataclass(exception=SimplibsExtractorError)
 @dataclass(frozen=True, slots=True)
 class ExtractionConfig:
     """Everything one extraction needs to know.
@@ -30,6 +31,8 @@ class ExtractionConfig:
         add_tree: Whether the output starts with a directory tree.
         title: The heading of the output; `None` means a generated one.
         skip_paths: Extra files that never enter the extraction (for example an embedded script).
+        include_secrets: Read files whose name suggests a secret (`.env.local`, `*.pem`, `id_rsa`).
+            A plain `.env` is also in the default `ignore_names`.
     """
 
     source: PathLike
@@ -46,6 +49,7 @@ class ExtractionConfig:
     add_tree: bool = True
     title: str | None = None
     skip_paths: tuple[PathLike, ...] = ()
+    include_secrets: bool = False
 
 
 _DESIGN_NOTES = """

@@ -9,5 +9,4 @@ def test_is_a_dict_of_callables_by_format_name() -> None:
 
 
 def test_built_in_formats_are_registered_after_import() -> None:
-    """Importing the package registers `markdown` and `plain`."""
     assert {"markdown", "plain"} <= set(RENDERER_REGISTRY)

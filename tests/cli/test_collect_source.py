@@ -71,7 +71,7 @@ def test_a_missing_source_without_a_terminal_gives_a_state_card(ask) -> None:
     prompt = ask(None)
     with pytest.raises(StateError) as caught:
         collect_source(_args(None))
-    assert caught.value.error_name == "CLI_NOT_INTERACTIVE"
+    assert caught.value.error_name == "CLI_NOT_INTERACTIVE_ERROR"
     assert "the SOURCE folder is missing or is not a folder" in str(caught.value)
     assert prompt.questions == []
 

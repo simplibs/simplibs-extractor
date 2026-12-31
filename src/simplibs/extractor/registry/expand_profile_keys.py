@@ -1,10 +1,12 @@
 from collections.abc import Sequence
 from simplibs.validate import validate_call
+# Outers
+from ..exceptions import SimplibsExtractorError
 # Inners
 from ._validations import raise_missing_system_error, raise_no_profile_given_error
 
 
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def expand_profile_keys(
     system: str | None,
     names: str | Sequence[str],

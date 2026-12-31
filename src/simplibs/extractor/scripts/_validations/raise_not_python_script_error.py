@@ -1,6 +1,8 @@
 from pathlib import Path
 from typing import NoReturn
 from simplibs.exception import ParamError
+# Outers
+from ...exceptions import SimplibsExtractorError
 
 
 def raise_not_python_script_error(target: Path) -> NoReturn:
@@ -12,13 +14,13 @@ def raise_not_python_script_error(target: Path) -> NoReturn:
 
     # 1. Raise structured ParamError wrapping a ValueError
     raise ParamError(
-        error_name="EXTRACTOR_CONFIG_INVALID",
+        error_name="EXTRACTOR_CONFIG_INVALID_ERROR",
         label="parameter 'path'",
         value=str(target),
         problem=f"The script name {target.name!r} does not end with '.py'.",
         expected="A file name ending with '.py', or a folder.",
         how_to_fix="Add '.py' to the name, or pass the folder the script should lie in.",
-        exception=ValueError,
+        exception=(SimplibsExtractorError, ValueError),
     )
 
 

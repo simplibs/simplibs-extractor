@@ -1,4 +1,4 @@
-# 🔌 `plugins` — Finding Add-Ons
+# 🔌 `extractor/plugins` — Finding Add-Ons
 
 The extractor knows **no language and no kind of project** — on its own it only has the profile `generic/all`.
 What a Python project, a JavaScript project or your own kind of project needs — which files, which cleaning —
@@ -50,6 +50,7 @@ An add-on is an ordinary package with **one function** and **one entry point**.
 # shell_extractor/__init__.py
 from simplibs.extractor import Profile, register_profile
 from simplibs.path.rules import HasSuffix, ParentNameIs
+from simplibs.rules import IsIn
 
 def register_all() -> None:
     register_profile(
@@ -58,7 +59,7 @@ def register_all() -> None:
             name="scripts",
             description="Shell scripts, without the tests folder.",
             include=HasSuffix(".sh"),
-            exclude=ParentNameIs("tests"),
+            exclude=ParentNameIs(IsIn(("tests",))),
             output_name="shell_scripts.md",
         ),
         replace_existing=True,                          # see the rules below
@@ -117,6 +118,7 @@ turns it into a warning and goes on.
 ## 🧭 Table of Contents
 
 * [`load_plugins`](#load_plugins)
+* [Errors of this package](#errors-of-this-package)
 
 [⬅️ Back to main README](../README.md#-profiles-registry-and-add-ons)
 
@@ -246,6 +248,12 @@ loaded, failed = load_plugins()
 </details>
 
 [▲ Back to top](#-table-of-contents)
+
+---
+
+### Errors of this package
+
+It raises no cards of its own: an add-on that fails to load is returned by `load_plugins` with its reason.
 
 ---
 

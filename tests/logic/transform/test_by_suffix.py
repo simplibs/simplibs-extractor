@@ -46,7 +46,7 @@ def test_a_profile_accepts_the_mapping(make_action) -> None:
 
 
 def test_a_key_that_is_not_a_suffix_is_refused_when_the_profile_is_built(make_action) -> None:
-    """`by_suffix` does not judge the keys; the profile does, once, with its own name."""
+    # `by_suffix` does not judge the keys; the profile does, once, with its own name.
     with pytest.raises(SimpleError):
         Profile("t", "bad", steps=by_suffix(make_action(str.upper), ("js",)))
 

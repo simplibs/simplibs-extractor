@@ -2,9 +2,10 @@ from pathlib import Path
 import pytest
 from simplibs.exception import AlreadyExistsError, StateError
 from simplibs.exception.testing import assert_exception_function
+from simplibs.extractor.constants import GENERATED_MARKER
 from simplibs.extractor.logic.write import write_output
 
-POLICIES = ["overwrite", "unique", "backup", "error"]
+POLICIES = ["overwrite", "unique", "backup", "error", "force"]
 
 
 def _others(folder: Path, keep: Path) -> list[Path]:
@@ -24,7 +25,6 @@ def test_a_free_target_is_written_under_every_policy(tmp_path, policy) -> None:
 
 @pytest.mark.parametrize("policy", POLICIES)
 def test_nothing_else_is_left_in_the_folder(tmp_path, policy) -> None:
-    """The atomic write leaves no draft behind, and a free target needs no backup."""
     target = tmp_path / "out.md"
     write_output(target, "hello\n", policy, False)
     assert sorted(path.name for path in tmp_path.iterdir()) == ["out.md"]
@@ -55,9 +55,9 @@ def test_the_result_is_a_path(tmp_path) -> None:
 
 # ---------------------------------------------------------------- overwrite
 
-def test_overwrite_replaces_the_old_file(tmp_path) -> None:
+def test_overwrite_replaces_an_earlier_output(tmp_path) -> None:
     target = tmp_path / "out.md"
-    target.write_text("old\n", encoding="utf-8")
+    target.write_text(f"# {GENERATED_MARKER}\nold\n", encoding="utf-8")
     final = write_output(target, "new\n", "overwrite", False)
     assert final == target
     assert target.read_text(encoding="utf-8") == "new\n"
@@ -114,7 +114,7 @@ def test_error_refuses_an_existing_target_and_leaves_it_alone(subtests, tmp_path
         invalid_params=(target,),
         valid_params=(tmp_path / "fresh.md",),
         exception_type=AlreadyExistsError,
-        error_name="EXTRACTOR_TARGET_EXISTS",
+        error_name="EXTRACTOR_TARGET_EXISTS_ERROR",
         verbose=False,
     )
     assert target.read_text(encoding="utf-8") == "old\n"
@@ -122,7 +122,7 @@ def test_error_refuses_an_existing_target_and_leaves_it_alone(subtests, tmp_path
 
 
 def test_error_refuses_in_a_dry_run_too(tmp_path) -> None:
-    """A dry run must tell the truth: the real run would fail, so the dry run fails."""
+    # A dry run must tell the truth: the real run would fail, so the dry run fails.
     target = tmp_path / "out.md"
     target.write_text("old\n", encoding="utf-8")
     with pytest.raises(AlreadyExistsError):
@@ -142,7 +142,7 @@ def test_a_folder_is_never_a_target(subtests, tmp_path, policy, dry_run) -> None
         lambda path: write_output(path, "x\n", policy, dry_run),
         invalid_params=(folder,),
         exception_type=StateError,
-        error_name="EXTRACTOR_TARGET_IS_DIR",
+        error_name="EXTRACTOR_TARGET_IS_DIR_ERROR",
         verbose=False,
     )
     assert list(folder.iterdir()) == []
@@ -168,10 +168,10 @@ def test_a_dry_run_creates_no_folders(tmp_path) -> None:
 @pytest.mark.parametrize("policy", ["overwrite", "backup"])
 def test_a_dry_run_does_not_touch_an_existing_file(tmp_path, policy) -> None:
     target = tmp_path / "out.md"
-    target.write_text("old\n", encoding="utf-8")
+    target.write_text(f"# {GENERATED_MARKER}\nold\n", encoding="utf-8")
     final = write_output(target, "new\n", policy, True)
     assert final == target
-    assert target.read_text(encoding="utf-8") == "old\n"
+    assert target.read_text(encoding="utf-8") == f"# {GENERATED_MARKER}\nold\n"
     assert _others(tmp_path, target) == []
 
 
@@ -182,3 +182,23 @@ def test_a_dry_run_with_unique_names_the_file_it_would_write(tmp_path) -> None:
     assert final.name == "out (1).md"
     assert not final.exists()
     assert target.read_text(encoding="utf-8") == "old\n"
+
+
+# ---------------------------------------------------------------- a file somebody else wrote
+
+@pytest.mark.parametrize("dry_run", [False, True])
+def test_overwrite_refuses_a_foreign_file(tmp_path, dry_run) -> None:
+    target = tmp_path / "out.md"
+    target.write_text("my notes\n", encoding="utf-8")
+    with pytest.raises(AlreadyExistsError) as caught:
+        write_output(target, "new\n", "overwrite", dry_run)
+    assert caught.value.error_name == "EXTRACTOR_TARGET_NOT_GENERATED_ERROR"
+    assert target.read_text(encoding="utf-8") == "my notes\n"
+    assert _others(tmp_path, target) == []
+
+
+def test_force_replaces_a_foreign_file(tmp_path) -> None:
+    target = tmp_path / "out.md"
+    target.write_text("my notes\n", encoding="utf-8")
+    write_output(target, "new\n", "force", False)
+    assert target.read_text(encoding="utf-8") == "new\n"

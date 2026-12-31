@@ -7,7 +7,6 @@ from simplibs.extractor.annotations._helpers import is_output_format
     ["markdown", "plain", "json-manifest", "html5", "txt", "a-b-c", "format1", "a", "snake_case"],
 )
 def test_is_output_format_accepts_valid_names(value) -> None:
-    """A valid format name starts with a letter and contains only lowercase letters, digits, underscores, and hyphens."""
     assert is_output_format(value) is True
 
 
@@ -33,5 +32,4 @@ def test_is_output_format_accepts_valid_names(value) -> None:
     ],
 )
 def test_is_output_format_rejects_invalid_names(value) -> None:
-    """Invalid shapes, non-lowercase names, and non-strings are rejected without raising."""
     assert is_output_format(value) is False

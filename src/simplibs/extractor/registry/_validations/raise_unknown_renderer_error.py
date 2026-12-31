@@ -1,6 +1,7 @@
 from typing import NoReturn
 from simplibs.exception import ParamError
-# Inners
+# Outers
+from ...exceptions import SimplibsExtractorError
 from .._helpers import RENDERER_REGISTRY
 
 
@@ -18,13 +19,13 @@ def raise_unknown_renderer_error(name: str) -> NoReturn:
 
     # 2. Raise structured ParamError wrapping a ValueError
     raise ParamError(
-        error_name="EXTRACTOR_CONFIG_INVALID",
+        error_name="EXTRACTOR_CONFIG_INVALID_ERROR",
         label="parameter 'format'",
         value=name,
         problem=f"No renderer is registered for the format {name!r}.",
         expected=f"One of the registered formats: {known}.",
         how_to_fix="Choose a registered format, or add one with register_renderer().",
-        exception=ValueError,
+        exception=(SimplibsExtractorError, ValueError),
     )
 
 

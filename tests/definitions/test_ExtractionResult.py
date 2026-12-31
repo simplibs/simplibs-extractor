@@ -15,7 +15,6 @@ def _result(*statuses: str, fatal: str | None = None) -> ExtractionResult:
 
 
 def test_result_defaults() -> None:
-    """Only config, profile_key and target are required."""
     result = ExtractionResult(ExtractionConfig(source=Path("project")), "generic/all", None)
     assert result.target is None
     assert result.written is False
@@ -27,7 +26,6 @@ def test_result_defaults() -> None:
 
 
 def test_file_groups_split_the_reports_by_status() -> None:
-    """ok_files / skipped_files / error_files each hold exactly their own reports, in order."""
     result = _result("ok", "skipped", "error", "ok", "skipped")
     assert [report.relative for report in result.ok_files] == ["f0.txt", "f3.txt"]
     assert [report.relative for report in result.skipped_files] == ["f1.txt", "f4.txt"]
@@ -35,7 +33,6 @@ def test_file_groups_split_the_reports_by_status() -> None:
 
 
 def test_file_groups_are_tuples_that_cover_every_file() -> None:
-    """The groups are tuples and together contain every report exactly once."""
     result = _result("ok", "skipped", "error")
     for group in (result.ok_files, result.skipped_files, result.error_files):
         assert isinstance(group, tuple)
@@ -43,7 +40,6 @@ def test_file_groups_are_tuples_that_cover_every_file() -> None:
 
 
 def test_file_groups_are_empty_without_files() -> None:
-    """An empty run has empty groups."""
     result = _result()
     assert result.ok_files == result.skipped_files == result.error_files == ()
 
@@ -63,18 +59,15 @@ def test_file_groups_are_empty_without_files() -> None:
     ],
 )
 def test_success(statuses, fatal, expected) -> None:
-    """Success needs no fatal reason, no failed file and at least one file in the output."""
     assert _result(*statuses, fatal=fatal).success is expected
 
 
 def test_result_is_frozen() -> None:
-    """A finished result cannot be changed."""
     with pytest.raises(FrozenInstanceError):
         _result("ok").written = True  # type: ignore[misc]
 
 
 def test_result_uses_slots() -> None:
-    """No per-instance __dict__."""
     assert not hasattr(_result("ok"), "__dict__")
 
 

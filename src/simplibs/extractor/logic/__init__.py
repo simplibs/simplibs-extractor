@@ -17,6 +17,7 @@ from .write import write_output
 from .report import estimate_tokens, format_summary
 
 # The run that joins the phases
+from .describe_failure import describe_failure
 from .extract import extract
 from .extract_many import extract_many
 from .failure_result import failure_result
@@ -44,6 +45,7 @@ __all__ = [
     "estimate_tokens",
     "format_summary",
     # The run
+    "describe_failure",
     "extract",
     "extract_many",
     "failure_result",
@@ -65,7 +67,7 @@ pipeline out of the phases. Both are supported; the root is the shorter one.
 ## Layout
 
 The phases (`select`, `read`, `transform`, `render`, `write`, `report`) do
-not import each other. `_common` holds what several of them need, `_helpers`
+not import each other. `_commons` holds what several of them need, `_helpers`
 what only the run needs.
 
 ## Internal Components Registry
@@ -89,4 +91,13 @@ what only the run needs.
 | `select_sources`    | Function  | Phase 1: collects the files an extraction takes.    |
 | `steps_for`         | Function  | Phase 3: picks the action for a suffix.             |
 | `write_output`      | Function  | Phase 5: writes the output by the overwrite policy. |
+| `describe_failure` | Function | One readable line for an exception in a report. |
+| `select` | Folder | Phase 1: which files. |
+| `read` | Folder | Phase 2: what is in the files. |
+| `transform` | Folder | Phase 3: cleaning the text. |
+| `render` | Folder | Phase 4: entries into text. |
+| `write` | Folder | Phase 5: onto the disk. |
+| `report` | Folder | Phase 6: what happened. |
+| `_commons` | Folder | Shared by several phases. |
+| `_helpers` | Folder | What only the run needs. |
 """

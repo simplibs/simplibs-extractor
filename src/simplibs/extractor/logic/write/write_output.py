@@ -2,9 +2,14 @@ from pathlib import Path
 from simplibs.file import backup_file, write_text
 from simplibs.path import make_unique_path
 # Outers
+from ..read import is_generated_file
 from ...annotations import OverwritePolicy
 # Inners
-from ._validations import raise_target_exists_error, raise_target_is_dir_error
+from ._validations import (
+    raise_target_exists_error,
+    raise_target_is_dir_error,
+    raise_target_not_generated_error,
+)
 
 
 def write_output(
@@ -18,7 +23,7 @@ def write_output(
     Args:
         target: The intended output file.
         text: The rendered output.
-        policy: What to do when `target` exists (`overwrite`, `unique`, `backup`, `error`).
+        policy: What to do when `target` exists (`overwrite`, `unique`, `backup`, `error`, `force`).
         dry_run: If True, decide everything and write nothing.
 
     Returns:
@@ -27,7 +32,8 @@ def write_output(
 
     Raises:
         StateError: If `target` is a directory.
-        AlreadyExistsError: If `target` exists and the policy is `error`, even in a dry run.
+        AlreadyExistsError: If `target` exists and the policy is `error`, or the policy is
+            `overwrite` and `target` is not an output of this library; even in a dry run.
     """
 
     # 1. A directory can never be the output, real run or not
@@ -39,18 +45,22 @@ def write_output(
     if exists and policy == "error":
         raise_target_exists_error(target)
 
-    # 3. `unique` writes next to the existing file under a numbered name
+    # 3. `overwrite` replaces only what this library wrote; anything else needs `force`
+    if exists and policy == "overwrite" and not is_generated_file(target):
+        raise_target_not_generated_error(target)
+
+    # 4. `unique` writes next to the existing file under a numbered name
     final = make_unique_path(target) if exists and policy == "unique" else target
 
-    # 4. A dry run stops here: the decision is made, the disk is untouched
+    # 5. A dry run stops here: the decision is made, the disk is untouched
     if dry_run:
         return final
 
-    # 5. `backup` keeps the old file before it is replaced
+    # 6. `backup` keeps the old file before it is replaced
     if exists and policy == "backup":
         backup_file(target)
 
-    # 6. The write itself is atomic (draft and swap); the folder is created if missing
+    # 7. The write itself is atomic (draft and swap); the folder is created if missing
     write_text(final, text)
     return final
 
@@ -59,11 +69,11 @@ _DESIGN_NOTES = """
 # write_output — The Only Place the Extractor Touches the Disk
 
 ## Purpose
-All four overwrite policies and the dry run in one short function, so the
+All five overwrite policies and the dry run in one short function, so the
 rule "a dry run reports what the real run would do" is easy to see.
 
 ## Dry Run Gives the Same Verdicts
-A directory in the way and the `error` policy are checked before the dry-run
+A directory in the way, the `error` policy and a foreign file are checked before the dry-run
 exit. A dry run that passes and a real run that then fails would be worse
 than no dry run.
 

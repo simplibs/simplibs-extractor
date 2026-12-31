@@ -4,6 +4,7 @@ from simplibs.exception import NotFoundError, OperationError
 from simplibs.exception.testing import assert_exception_function
 from simplibs.extractor.logic.select._validations import raise_source_not_found_error
 from simplibs.extractor.logic.transform import apply_steps
+from simplibs.extractor import SimplibsExtractorError
 
 
 # ---------------------------------------------------------------- no step, one step, a mapping
@@ -81,17 +82,17 @@ def test_a_result_that_is_not_text_gives_a_step_result_card(subtests, make_actio
         lambda: apply_steps("x", action, ".py"),
         invalid_params=(),
         exception_type=OperationError,
-        error_name="EXTRACTOR_STEP_RESULT_INVALID",
+        error_name="EXTRACTOR_STEP_RESULT_INVALID_ERROR",
         label="result of step Broken",
         value=result,
         problem=f"The step returned {type(result).__name__}, not str.",
-        exception=TypeError,
+        exception=(SimplibsExtractorError, TypeError),
         verbose=False,
     )
 
 
 def test_the_result_is_checked_for_the_step_that_was_chosen(make_action) -> None:
-    """A broken step for another suffix is never run, so it cannot spoil this file."""
+    # A broken step for another suffix is never run, so it cannot spoil this file.
     steps = {".py": make_action(lambda text: 5, name="Broken"), ".md": make_action(str.upper)}
     assert apply_steps("ab", steps, ".md") == "AB"
 
@@ -110,11 +111,10 @@ def test_an_error_of_the_step_is_passed_on_unchanged(make_action) -> None:
 
 
 def test_a_card_of_the_step_is_not_wrapped(make_action) -> None:
-    """The run loop reports the step's own card for the file; wrapping it would only hide it."""
-
+    # The run loop reports the step's own card for the file; wrapping it would only hide it.
     def step(text):
         raise_source_not_found_error(Path("missing"))
 
     with pytest.raises(NotFoundError) as caught:
         apply_steps("x", make_action(step), ".py")
-    assert caught.value.error_name == "EXTRACTOR_SOURCE_NOT_FOUND"
+    assert caught.value.error_name == "EXTRACTOR_SOURCE_NOT_FOUND_ERROR"

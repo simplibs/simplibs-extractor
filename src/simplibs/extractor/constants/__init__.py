@@ -7,6 +7,7 @@ from .LANGUAGE_BY_SUFFIX import LANGUAGE_BY_SUFFIX
 from .MARKER_SCAN_LINES import MARKER_SCAN_LINES
 from .PLUGIN_GROUP import PLUGIN_GROUP
 from .SCRIPT_TEMPLATE import SCRIPT_TEMPLATE
+from .SECRET_FILE_PATTERNS import SECRET_EXAMPLE_NAMES, SECRET_FILE_PATTERNS
 
 
 _DESIGN_NOTES = """
@@ -27,4 +28,6 @@ Plain imports, no `__all__`.
 | `MARKER_SCAN_LINES`     | int     | How many leading lines are searched for the marker. |
 | `PLUGIN_GROUP`          | str     | Entry-point group of the add-on packages.           |
 | `SCRIPT_TEMPLATE`       | str     | The text of a generated local script.               |
+| `SECRET_FILE_PATTERNS`  | tuple   | File names that usually hold secrets.               |
+| `SECRET_EXAMPLE_NAMES`  | set     | Shareable names that match those patterns.          |
 """

@@ -1,4 +1,4 @@
-# 🧪 `testing` — Testing the Profiles of an Add-on
+# 🧪 `extractor/testing` — Testing the Profiles of an Add-on
 
 The `testing` package holds **one tool and its three blades** for testing a `Profile`: `assert_profile` takes the profile
 and a table of expectations and checks everything a profile promises — what it is called and what it writes, which files

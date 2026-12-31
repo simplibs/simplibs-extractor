@@ -25,4 +25,5 @@ Like `cli`, it is reached by its own path. A program that only calls
 | Component        | Type     | Description                                                 |
 | :--------------- | :------- | :---------------------------------------------------------- |
 | `assert_profile` | Function | Checks a `Profile`: identity, selection of files, its steps. |
+| `asserts` | Folder | The blades of `assert_profile`. |
 """

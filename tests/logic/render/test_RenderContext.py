@@ -5,7 +5,7 @@ from simplibs.extractor.logic.render import RenderContext
 
 
 def test_render_context_keeps_its_four_values_in_order() -> None:
-    """Title, source, profile key and tree switch - in this order (renderers of add-ons build it too)."""
+    # Title, source, profile key and tree switch - in this order (renderers of add-ons build it too).
     context = RenderContext("My code", Path("project"), "generic/all", True)
     assert context.title == "My code"
     assert context.source == Path("project")

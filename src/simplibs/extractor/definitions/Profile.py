@@ -4,10 +4,12 @@ from simplibs.path import is_valid_filename
 from simplibs.rules import Rule
 from simplibs.validate import validate_dataclass
 # Outers
+from ..exceptions import SimplibsExtractorError
 from ..annotations import OutputFormat, StepsSpec
 from ..constants import DEFAULT_OUTPUT_NAME
 # Inners
-from ._helpers import is_key_part, is_suffix_key
+from ._helpers import is_key_part
+from .is_suffix_key import is_suffix_key
 from ._validations import (
     raise_profile_key_part_error,
     raise_profile_output_name_error,
@@ -15,7 +17,7 @@ from ._validations import (
 )
 
 
-@validate_dataclass
+@validate_dataclass(exception=SimplibsExtractorError)
 @dataclass(frozen=True, slots=True)
 class Profile:
     """A named set of selection rules and transformation steps.

@@ -1,9 +1,11 @@
 from simplibs.validate import validate_call
+# Outers
+from ..exceptions import SimplibsExtractorError
 # Inners
 from ._helpers import LANGUAGE_REGISTRY
 
 
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def get_language(suffix: str) -> str | None:
     """Return the code-fence language registered for a file suffix.
 

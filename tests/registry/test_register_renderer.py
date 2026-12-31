@@ -31,14 +31,13 @@ def test_accepts_every_valid_format_name(name) -> None:
 
 
 def test_taken_name_gives_a_config_invalid_card(subtests) -> None:
-    """A second renderer under a taken name is refused (the built-in names are taken from the start)."""
     assert_exception_function(
         subtests,
         lambda name: register_renderer(name, fake_renderer),
         invalid_params=("markdown",),
         valid_params=("fresh",),
         exception_type=ParamError,
-        error_name="EXTRACTOR_CONFIG_INVALID",
+        error_name="EXTRACTOR_CONFIG_INVALID_ERROR",
         label="renderer 'markdown'",
         value="markdown",
         problem="A renderer is already registered for the format 'markdown'.",

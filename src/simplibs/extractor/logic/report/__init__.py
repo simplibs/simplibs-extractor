@@ -13,4 +13,5 @@ Plain imports, no `__all__`.
 | :---------------- | :------- | :--------------------------------------------------- |
 | `estimate_tokens` | Function | A rough token count of a text.                       |
 | `format_summary`  | Function | Readable text from an `ExtractionResult`.            |
+| `_validations` | Folder | The errors of this folder. |
 """

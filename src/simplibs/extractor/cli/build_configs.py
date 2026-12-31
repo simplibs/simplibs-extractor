@@ -47,6 +47,7 @@ def build_configs(
             overwrite=args.overwrite,
             dry_run=dry_run,
             add_tree=args.add_tree,
+            include_secrets=args.include_secrets,
         )
         for key in keys
     ]

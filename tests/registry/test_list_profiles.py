@@ -45,7 +45,6 @@ def test_system_match_is_exact() -> None:
 
 
 def test_returns_a_new_list_every_time() -> None:
-    """Changing the result does not touch the registry."""
     first = list_profiles()
     first.clear()
     assert list_profiles() != []

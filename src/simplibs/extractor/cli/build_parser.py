@@ -4,6 +4,8 @@ from typing import get_args
 # Outers
 from ..annotations import OverwritePolicy
 from ..registry import list_formats
+# Inners
+from ._helpers import package_version
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -28,18 +30,23 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("-o", "--output", type=Path, metavar="FOLDER", help="output FOLDER (default: the source)")
     parser.add_argument("--format", choices=list_formats(), help="output format (default: the profile's)")
     parser.add_argument("--overwrite", choices=get_args(OverwritePolicy), default="overwrite",
-                        help="what to do when the output exists (default: overwrite)")
+                        help="what to do when the output exists (default: overwrite, which replaces only\n"
+                             "earlier outputs; force replaces any file)")
     parser.add_argument("--no-tree", dest="add_tree", action="store_false", default=True,
                         help="leave the directory tree out of the output")
     parser.add_argument("--dry-run", action="store_true", default=None,
                         help="plan and report, write nothing")
+
+    parser.add_argument("--include-secrets", action="store_true",
+                        help="also read files that look like secrets (.env.local, *.pem, id_rsa)")
 
     # 3. How much to say
     parser.add_argument("-q", "--quiet", action="store_true", help="only errors")
     parser.add_argument("-v", "--verbose", action="count", default=0, help="more detail (-vv for everything)")
     parser.add_argument("--no-color", action="store_true", help="plain text, no colors")
 
-    # 4. Questions about the registry, answered without extracting
+    # 4. Questions about the registry and the tool, answered without extracting
+    parser.add_argument("--version", action="version", version=f"%(prog)s {package_version()}")
     parser.add_argument("--list-systems", action="store_true", help="list the registered systems and exit")
     parser.add_argument("--list-profiles", metavar="SYSTEM", help="list the profiles of a system and exit")
 

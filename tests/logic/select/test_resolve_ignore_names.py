@@ -27,5 +27,5 @@ def test_a_choice_replaces_the_default_completely() -> None:
 
 
 def test_an_empty_choice_means_ignore_nothing() -> None:
-    """An empty set is a real choice (falsy, but not None) - it must not fall back to the default."""
+    # An empty set is a real choice (falsy, but not None) - it must not fall back to the default.
     assert resolve_ignore_names(frozenset()) == frozenset()

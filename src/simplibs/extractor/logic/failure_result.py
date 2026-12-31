@@ -3,7 +3,7 @@ from simplibs.exception import SimpleException
 from ..constants import DEFAULT_PROFILE_KEY
 from ..definitions import ExtractionConfig, ExtractionResult, Profile
 # Inners
-from ._common import describe_failure
+from .describe_failure import describe_failure
 
 
 def failure_result(

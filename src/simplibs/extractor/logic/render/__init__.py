@@ -24,6 +24,7 @@ is the registration of the formats `markdown` and `plain`.
 | `register_builtin_renderers` | Function  | Registers `markdown` and `plain`.                  |
 | `render_markdown`            | Function  | Renders the entries as a Markdown document.        |
 | `render_plain`               | Function  | Renders the entries in the old `# FILE:` layout.   |
+| `_helpers` | Folder | Private helpers of this folder. |
 
 ## Renderer Contract
 `renderer(entries: Sequence[Entry], context: RenderContext) -> str`. A new

@@ -35,5 +35,5 @@ printed text works for every exception, with or without a card.
 
 ## Shared by the Phases
 Read, transform and write all report per-file failures the same way, so the
-helper lives in `logic/_common`.
+helper lives in `logic/_commons`.
 """

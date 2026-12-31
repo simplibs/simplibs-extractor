@@ -2,7 +2,7 @@ from pathlib import Path
 import pytest
 from simplibs.extractor.logic.select._validations import raise_source_not_found_error
 from simplibs.extractor.logic.write._validations import raise_target_exists_error
-from simplibs.extractor.logic._common import describe_failure
+from simplibs.extractor.logic import describe_failure
 
 
 @pytest.mark.parametrize(
@@ -19,18 +19,15 @@ from simplibs.extractor.logic._common import describe_failure
     ids=["ValueError", "OSError", "KeyError", "two-lines", "blank-first-lines", "digits-only", "non-ascii"],
 )
 def test_describe_failure_is_the_class_name_and_the_first_line_with_content(exc, expected) -> None:
-    """One readable line, whatever the message looks like."""
     assert describe_failure(exc) == expected
 
 
 @pytest.mark.parametrize("message", ["", "   ", "\n\n", "════════", "─────\n═════", "\n═══\n   \n"])
 def test_describe_failure_a_message_without_content_gives_only_the_class_name(message) -> None:
-    """Blank lines and frames made of box characters carry no information."""
     assert describe_failure(RuntimeError(message)) == "RuntimeError"
 
 
 def test_describe_failure_skips_the_frame_of_a_card() -> None:
-    """A card prints as a framed block of several lines; only the first line with real content is kept."""
     try:
         raise_source_not_found_error(Path("missing"))
     except Exception as card:
@@ -42,7 +39,6 @@ def test_describe_failure_skips_the_frame_of_a_card() -> None:
 
 
 def test_describe_failure_names_the_class_of_every_card() -> None:
-    """The class is always first, so a report shows what kind of failure it was."""
     try:
         raise_target_exists_error(Path("out.md"))
     except Exception as card:

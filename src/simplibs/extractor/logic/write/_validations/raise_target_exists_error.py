@@ -1,6 +1,8 @@
 from pathlib import Path
 from typing import NoReturn
 from simplibs.exception import AlreadyExistsError
+# Outers
+from ....exceptions import SimplibsExtractorError
 
 
 def raise_target_exists_error(path: Path) -> NoReturn:
@@ -12,7 +14,7 @@ def raise_target_exists_error(path: Path) -> NoReturn:
 
     # 1. Raise structured AlreadyExistsError wrapping a FileExistsError
     raise AlreadyExistsError(
-        error_name="EXTRACTOR_TARGET_EXISTS",
+        error_name="EXTRACTOR_TARGET_EXISTS_ERROR",
         label=f"output '{path}'",
         value=str(path),
         problem=f"The output '{path}' already exists and the overwrite policy is 'error'.",
@@ -21,7 +23,7 @@ def raise_target_exists_error(path: Path) -> NoReturn:
             "Use overwrite='overwrite' to replace it, 'unique' to write a numbered copy, or 'backup' to keep the old one.",
             "Choose a different output folder or name.",
         ),
-        exception=FileExistsError,
+        exception=(SimplibsExtractorError, FileExistsError),
     )
 
 

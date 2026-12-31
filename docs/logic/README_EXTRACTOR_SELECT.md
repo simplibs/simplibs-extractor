@@ -1,4 +1,4 @@
-# 🔍 `logic/select` — Phase 1: Which Files
+# 🔍 `extractor/logic/select` — Phase 1: Which Files
 
 The first phase of an extraction answers two questions **before any file is opened**:
 
@@ -63,6 +63,7 @@ tools built on top of the extractor and for tests.
 * [`resolve_ignore_names`](#resolve_ignore_names)
 * [`all_of`](#all_of)
 * [`any_of`](#any_of)
+* [Errors of this package](#errors-of-this-package)
 
 [⬅️ Back to main README](../../README.md#-the-six-phases)
 
@@ -84,10 +85,10 @@ wrote"* into *"what the run will do"*.
 target, a profile object and a known format.
 
 **Raises:**
-`ParamError` (`EXTRACTOR_CONFIG_INVALID`) — a name in `overrides` is not a field of `ExtractionConfig`; there
+`ParamError` (`EXTRACTOR_CONFIG_INVALID_ERROR`) — a name in `overrides` is not a field of `ExtractionConfig`; there
 is neither a config nor a `source`; the format has no registered renderer.
-`NotFoundError` (`EXTRACTOR_SOURCE_NOT_FOUND`) — the source is not an existing directory.
-`NotFoundError` (`EXTRACTOR_PROFILE_NOT_FOUND`) — a profile key is not registered.
+`NotFoundError` (`EXTRACTOR_SOURCE_NOT_FOUND_ERROR`) — the source is not an existing directory.
+`NotFoundError` (`EXTRACTOR_PROFILE_NOT_FOUND_ERROR`) — a profile key is not registered.
 `ValidationError` — a value in `overrides` has the wrong type (`overwrite="clobber"`).
 
 **Example usage:**
@@ -198,7 +199,7 @@ def resolve_config(
 **Returns:** the `Profile`.
 
 **Raises:**
-`NotFoundError` (`EXTRACTOR_PROFILE_NOT_FOUND`) — a key is not registered.
+`NotFoundError` (`EXTRACTOR_PROFILE_NOT_FOUND_ERROR`) — a key is not registered.
 
 **Example usage:**
 
@@ -262,6 +263,7 @@ the `include` and `exclude` rules.
 from simplibs.extractor import ExtractionConfig
 from simplibs.extractor.logic import resolve_config, select_sources
 from simplibs.path.rules import HasSuffix, ParentNameIs
+from simplibs.rules import IsIn
 
 def names(plan):
     return [path.relative_to(plan.config.source).as_posix() for path in select_sources(plan)]
@@ -275,7 +277,7 @@ names(plan)                                             # -> ['src/app.py', 'src
 plan = resolve_config(ExtractionConfig(
     source="my_project",
     include=HasSuffix(".py"),
-    exclude=ParentNameIs("tests"),                      # a file directly in a folder named tests
+    exclude=ParentNameIs(IsIn(("tests",))),                      # a file directly in a folder named tests
 ), {})
 names(plan)                                             # -> ['src/app.py', 'src/config.py']
 
@@ -307,7 +309,7 @@ the source, only the project's own folders count — and it does not matter wher
 lies.
 
 **A binary file is selected, too.** `logo.png` passes `generic/all` — this phase only judges names. The read
-phase drops it, with the reason `not a text file`.
+phase drops it, with the reason `binary or not UTF-8 text`.
 
 <details>
 <summary>🔍 Under the hood</summary>
@@ -335,7 +337,10 @@ def select_sources(plan: Resolved) -> list[Path]:
     for file in files:
         if normalize_path(file) in banned:
             continue
-        relative = relativize_path(file, config.source)
+        try:
+            relative = file.relative_to(config.source)       # lexically: a link keeps its own name
+        except ValueError:
+            relative = relativize_path(file, root=config.source)
         if include is not None and not include(relative):
             continue
         if exclude is not None and exclude(relative):
@@ -438,8 +443,9 @@ def resolve_ignore_names(ignore_names: frozenset[str] | None) -> frozenset[str]:
 from pathlib import Path
 from simplibs.extractor.logic.select import all_of
 from simplibs.path.rules import HasSuffix, ParentNameIs
+from simplibs.rules import IsIn
 
-rule = all_of(HasSuffix(".py"), None, ~ParentNameIs("tests"))   # the None is dropped
+rule = all_of(HasSuffix(".py"), None, ~ParentNameIs(IsIn(("tests",))))   # the None is dropped
 
 rule(Path("src/app.py"))                                # -> True
 rule(Path("tests/test_app.py"))                         # -> False      not allowed in tests
@@ -489,8 +495,9 @@ def all_of(*rules: Rule | None) -> Rule | None:
 from pathlib import Path
 from simplibs.extractor.logic.select import any_of
 from simplibs.path.rules import HasSuffix, ParentNameIs
+from simplibs.rules import IsIn
 
-rule = any_of(ParentNameIs("tests"), None, HasSuffix(".log"))
+rule = any_of(ParentNameIs(IsIn(("tests",))), None, HasSuffix(".log"))
 
 rule(Path("tests/test_app.py"))                         # -> True       excluded by the first rule
 rule(Path("run.log"))                                   # -> True       excluded by the third
@@ -518,6 +525,17 @@ def any_of(*rules: Rule | None) -> Rule | None:
 </details>
 
 [▲ Back to top](#-table-of-contents)
+
+---
+
+### Errors of this package
+
+| Error name | Card | Wraps | Raised by | When |
+|---|---|---|---|---|
+| `EXTRACTOR_CONFIG_INVALID_ERROR` | `ParamError` | `ValueError` | `resolve_config` | A parameter is unknown, or `source` is missing |
+| `EXTRACTOR_SOURCE_NOT_FOUND_ERROR` | `NotFoundError` | `FileNotFoundError` | `resolve_config` | The source is not an existing directory |
+
+Every card also carries the mark `SimplibsExtractorError`.
 
 ---
 

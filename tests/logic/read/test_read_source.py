@@ -22,7 +22,6 @@ def _write(root: Path, relative: str, data: bytes) -> Path:
 # ----------------------------------------------------------------------
 
 def test_read_source_a_text_file_is_ok_and_its_text_comes_back(tmp_path) -> None:
-    """The report says `ok` and carries the size; the text is the second value."""
     path = _write(tmp_path, "a.txt", "hello\n".encode())
 
     report, text = read_source(path, tmp_path, None)
@@ -32,7 +31,6 @@ def test_read_source_a_text_file_is_ok_and_its_text_comes_back(tmp_path) -> None
 
 
 def test_read_source_the_size_is_counted_in_bytes_not_characters(tmp_path) -> None:
-    """`příliš` is six characters and eight bytes in UTF-8."""
     path = _write(tmp_path, "cz.txt", "příliš".encode("utf-8"))
 
     report, text = read_source(path, tmp_path, None)
@@ -42,7 +40,7 @@ def test_read_source_the_size_is_counted_in_bytes_not_characters(tmp_path) -> No
 
 
 def test_read_source_an_empty_file_is_an_ok_file_with_an_empty_text(tmp_path) -> None:
-    """Empty is text by convention."""
+    # Empty is text by convention.
     path = _write(tmp_path, "empty.txt", b"")
 
     report, text = read_source(path, tmp_path, None)
@@ -52,7 +50,6 @@ def test_read_source_an_empty_file_is_an_ok_file_with_an_empty_text(tmp_path) ->
 
 @pytest.mark.parametrize("relative", ["a.txt", "sub/b.txt", "sub/deeper/c.txt", "s p a c e s/d.txt"])
 def test_read_source_the_relative_path_uses_forward_slashes(tmp_path, relative) -> None:
-    """The report shows the same path on every system."""
     path = _write(tmp_path, relative, b"x")
 
     report, _ = read_source(path, tmp_path, None)
@@ -66,38 +63,35 @@ def test_read_source_the_relative_path_uses_forward_slashes(tmp_path, relative) 
 # ----------------------------------------------------------------------
 
 def test_read_source_a_binary_file_is_skipped(tmp_path) -> None:
-    """A NUL byte is the mark of binary content; no size is reported for it."""
     path = _write(tmp_path, "image.bin", b"\x00\x01\x02\x03")
 
     report, text = read_source(path, tmp_path, None)
 
-    assert report == FileReport(path, "image.bin", "skipped", "not a text file")
+    assert report == FileReport(path, "image.bin", "skipped", "binary or not UTF-8 text")
     assert text is None
 
 
 def test_read_source_text_that_is_not_valid_utf8_at_the_start_is_skipped(tmp_path) -> None:
-    """The first bytes decide whether it looks like text."""
+    # The first bytes decide whether it looks like text.
     path = _write(tmp_path, "latin.txt", b"\xff\xfe\xfd text")
 
     report, text = read_source(path, tmp_path, None)
 
-    assert (report.status, report.reason, text) == ("skipped", "not a text file", None)
+    assert (report.status, report.reason, text) == ("skipped", "binary or not UTF-8 text", None)
 
 
 @pytest.mark.parametrize("kind", ["missing", "directory"])
 def test_read_source_a_path_that_is_not_a_file_is_skipped_not_raised(tmp_path, kind) -> None:
-    """Nothing is raised for it: it is simply not a text file."""
     path = tmp_path / "nothing"
     if kind == "directory":
         path.mkdir()
 
     report, text = read_source(path, tmp_path, None)
 
-    assert (report.status, report.reason, text) == ("skipped", "not a text file", None)
+    assert (report.status, report.reason, text) == ("skipped", "binary or not UTF-8 text", None)
 
 
 def test_read_source_an_output_of_the_library_is_skipped(tmp_path) -> None:
-    """The marker in the first lines says the file was generated."""
     path = _write(tmp_path, "extraction.md", f"<!-- {GENERATED_MARKER} -->\nbody\n".encode())
 
     report, text = read_source(path, tmp_path, None)
@@ -109,7 +103,6 @@ def test_read_source_an_output_of_the_library_is_skipped(tmp_path) -> None:
 
 
 def test_read_source_the_marker_is_looked_for_in_the_first_lines_only(tmp_path) -> None:
-    """A file that merely mentions the marker later on is an ordinary file."""
     lines = ["line"] * MARKER_SCAN_LINES + [GENERATED_MARKER]
     path = _write(tmp_path, "notes.txt", ("\n".join(lines) + "\n").encode())
 
@@ -120,7 +113,6 @@ def test_read_source_the_marker_is_looked_for_in_the_first_lines_only(tmp_path) 
 
 
 def test_read_source_the_marker_on_the_last_scanned_line_counts(tmp_path) -> None:
-    """The scan covers exactly `MARKER_SCAN_LINES` lines."""
     lines = ["line"] * (MARKER_SCAN_LINES - 1) + [GENERATED_MARKER]
     path = _write(tmp_path, "out.md", ("\n".join(lines) + "\n").encode())
 
@@ -130,7 +122,7 @@ def test_read_source_the_marker_on_the_last_scanned_line_counts(tmp_path) -> Non
 
 
 def test_read_source_a_generated_file_is_recognized_before_the_size_limit(tmp_path) -> None:
-    """Outputs are usually large; they should be named for what they are, not for their size."""
+    # Outputs are usually large; they should be named for what they are, not for their size.
     path = _write(tmp_path, "extraction.md", f"{GENERATED_MARKER}\n{'x' * 500}\n".encode())
 
     report, _ = read_source(path, tmp_path, 10)
@@ -144,7 +136,6 @@ def test_read_source_a_generated_file_is_recognized_before_the_size_limit(tmp_pa
     ids=["no-limit", "plenty", "exactly-the-size", "one-byte-too-small"],
 )
 def test_read_source_the_size_limit_is_inclusive(tmp_path, max_size, status) -> None:
-    """A file of exactly the allowed size is still read."""
     path = _write(tmp_path, "a.txt", b"0123456789")
 
     report, text = read_source(path, tmp_path, max_size)
@@ -154,7 +145,6 @@ def test_read_source_the_size_limit_is_inclusive(tmp_path, max_size, status) -> 
 
 
 def test_read_source_a_file_that_is_too_large_says_how_large(tmp_path) -> None:
-    """The reason carries both numbers."""
     path = _write(tmp_path, "big.txt", b"x" * 50)
 
     report, text = read_source(path, tmp_path, 20)
@@ -168,7 +158,7 @@ def test_read_source_a_file_that_is_too_large_says_how_large(tmp_path) -> None:
 # ----------------------------------------------------------------------
 
 def test_read_source_text_that_breaks_after_the_checked_start_is_an_error_not_a_crash(tmp_path) -> None:
-    """The first 8 KB look like UTF-8; the read of the whole file then fails. The run continues."""
+    # The first 8 KB look like UTF-8; the read of the whole file then fails. The run continues.
     path = _write(tmp_path, "late.txt", b"a" * 9000 + b"\xff\xfe")
 
     report, text = read_source(path, tmp_path, None)
@@ -180,7 +170,7 @@ def test_read_source_text_that_breaks_after_the_checked_start_is_an_error_not_a_
 
 
 def test_read_source_an_os_error_while_reading_is_an_error_report(tmp_path, monkeypatch) -> None:
-    """A file that is locked, or that vanished after the checks."""
+    # A file that is locked, or that vanished after the checks.
     path = _write(tmp_path, "a.txt", b"x")
 
     def broken_read(*args, **kwargs):
@@ -195,7 +185,6 @@ def test_read_source_an_os_error_while_reading_is_an_error_report(tmp_path, monk
 
 
 def test_read_source_a_card_while_reading_is_an_error_report_in_one_line(tmp_path, monkeypatch) -> None:
-    """A card of the ecosystem prints as a framed block; the report keeps one line of it."""
     path = _write(tmp_path, "a.txt", b"x")
 
     def broken_read(*args, **kwargs):
@@ -212,7 +201,7 @@ def test_read_source_a_card_while_reading_is_an_error_report_in_one_line(tmp_pat
 
 
 def test_read_source_an_error_that_is_not_about_the_file_is_not_hidden(tmp_path, monkeypatch) -> None:
-    """A bug in the code is not a file that failed to read."""
+    # A bug in the code is not a file that failed to read.
     path = _write(tmp_path, "a.txt", b"x")
 
     def broken_read(*args, **kwargs):
@@ -225,7 +214,6 @@ def test_read_source_an_error_that_is_not_about_the_file_is_not_hidden(tmp_path,
 
 
 def test_read_source_one_failed_file_does_not_affect_the_next_one(tmp_path) -> None:
-    """Each call stands alone."""
     bad = _write(tmp_path, "bad.txt", b"a" * 9000 + b"\xff")
     good = _write(tmp_path, "good.txt", b"fine")
 
@@ -286,3 +274,44 @@ def test_a_broken_link_is_never_an_ok_file(tmp_path) -> None:
 
     assert report.status in {"skipped", "error"}
     assert text is None
+
+
+@pytest.mark.parametrize("include_secrets, status", [(False, "skipped"), (True, "ok")])
+def test_read_source_leaves_a_secret_out_unless_asked(tmp_path, include_secrets, status) -> None:
+    path = tmp_path / "server.pem"
+    path.write_text("key\n", encoding="utf-8")
+    report, text = read_source(path, tmp_path, None, include_secrets)
+    assert report.status == status
+    assert (text is None) is not include_secrets
+
+
+def test_read_source_names_a_file_reached_through_a_linked_root(tmp_path) -> None:
+    # The path does not start with the root as written, so the links have to be resolved
+    real = tmp_path / "real"
+    real.mkdir()
+    (real / "a.py").write_text("x = 1\n", encoding="utf-8")
+    try:
+        (tmp_path / "link").symlink_to(real, target_is_directory=True)
+    except OSError:
+        pytest.skip("symlinks are not allowed here")
+    report, _ = read_source(real / "a.py", tmp_path / "link", None)
+    assert report.relative == "a.py"
+
+
+def test_read_source_leaves_a_secret_out_by_default(tmp_path) -> None:
+    path = tmp_path / "server.pem"
+    path.write_text("key\n", encoding="utf-8")
+    report, text = read_source(path, tmp_path, None)
+    assert (report.reason, text) == ("looks like a secret", None)
+
+
+def test_read_source_judges_a_link_by_the_name_of_its_target_too(tmp_path) -> None:
+    # An innocent name must not carry a key into the output
+    key = tmp_path / "server.pem"
+    key.write_text("key\n", encoding="utf-8")
+    try:
+        (tmp_path / "notes.txt").symlink_to(key)
+    except OSError:
+        pytest.skip("symlinks are not allowed here")
+    report, text = read_source(tmp_path / "notes.txt", tmp_path, None)
+    assert (report.reason, text) == ("looks like a secret", None)

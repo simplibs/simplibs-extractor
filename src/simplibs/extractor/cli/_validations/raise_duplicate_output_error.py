@@ -1,6 +1,8 @@
 from collections.abc import Sequence
 from typing import NoReturn
 from simplibs.exception import ParamError
+# Outers
+from ...exceptions import SimplibsExtractorError
 
 
 def raise_duplicate_output_error(keys: Sequence[str]) -> NoReturn:
@@ -12,13 +14,13 @@ def raise_duplicate_output_error(keys: Sequence[str]) -> NoReturn:
 
     # 1. Raise structured ParamError wrapping a ValueError
     raise ParamError(
-        error_name="EXTRACTOR_CONFIG_INVALID",
+        error_name="EXTRACTOR_CONFIG_INVALID_ERROR",
         label="profiles",
         value=list(keys),
         problem="Two or more of these profiles write the same output file.",
         expected="Profiles with different output names, or one profile per run.",
         how_to_fix="Run the profiles separately, or give them different output_name values.",
-        exception=ValueError,
+        exception=(SimplibsExtractorError, ValueError),
     )
 
 

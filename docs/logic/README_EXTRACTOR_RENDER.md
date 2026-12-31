@@ -1,4 +1,4 @@
-# 🖨️ `logic/render` — Phase 4: Turn Entries Into Text
+# 🖨️ `extractor/logic/render` — Phase 4: Turn Entries Into Text
 
 The fourth phase takes **all the files that made it** — a list of [`Entry`](../README_EXTRACTOR_DEFINITIONS.md#entry)
 objects — and turns them into **one text**: the output document. It is the only place where the layout of
@@ -76,28 +76,27 @@ and it is **registered by name**. The contract:
 |--------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
 | It receives the entries **in output order**, already filtered and transformed.             | The text of every entry is final — its steps have run and its line endings are `"\n"`.|
 | It returns **one `str`** — the whole output.                                               | The write phase writes exactly that.                                                  |
-| It writes `GENERATED_MARKER` **within the first three lines**, in whatever syntax the format allows. | Otherwise the output is read as an ordinary file the next time the folder is extracted. |
+| It writes `GENERATED_MARKER` **within the first three lines**, alone on its line, bare or in a comment. | Otherwise the output is read as an ordinary file the next time the folder is extracted. |
 | It does not touch the disk and does not print.                                             | Rendering is a pure function; the run decides what is written and shown.              |
 | It writes **no absolute path**.                                                            | An output is pasted into chats and committed; a path would leak the layout of the machine. |
 
-A complete example — a JSON manifest. JSON has no comments, so the marker is the value of the second line:
+A complete example — a list of file names. The marker sits alone in a comment on the first line:
 
 ```python
-import json
 from simplibs.extractor import GENERATED_MARKER, extract, register_renderer
 
-def render_manifest(entries, context):
-    manifest = {
-        "generator": GENERATED_MARKER,                  # line 2: inside the first three lines
-        "title": context.title,
-        "files": [{"path": entry.relative, "chars": len(entry.text)} for entry in entries],
-    }
-    return json.dumps(manifest, indent=2) + "\n"
 
-register_renderer("json-manifest", render_manifest)
+def render_names(entries, context) -> str:
+    names = "\n".join(entry.relative for entry in entries)
+    return f"# {GENERATED_MARKER}\n{names}\n"
 
-extract(source="my_project", format="json-manifest", target="my_project/manifest.json")
+
+register_renderer("names", render_names)
+extract(source="my_project", target="my_project/names.txt", format="names")
 ```
+
+A format without comments, such as JSON, cannot carry the marker this way: write it with `overwrite="force"` (or
+`"unique"`) and keep the file out of the next run with `exclude` or `skip_paths`.
 
 ```python
 render_manifest(entries, context).splitlines()[:3]
@@ -128,6 +127,7 @@ contract. The functions of the phase are importable from `simplibs.extractor.log
 
 * [`build_tree`](#build_tree)
 * [`register_builtin_renderers`](#register_builtin_renderers)
+* [Errors of this package](#errors-of-this-package)
 
 [⬅️ Back to main README](../../README.md#-the-six-phases)
 
@@ -322,7 +322,7 @@ def render_markdown(
 
     # 3. One heading and one code block per file
     for entry in entries:
-        blocks.append(H2(InlineCode(entry.relative)))
+        blocks.append(H2(InlineCode(clean_name(entry.relative))))
         blocks.append(_code_of(entry))
 
     # 4. The marker is written as plain text: its presence is what the read phase relies on
@@ -342,8 +342,8 @@ def _code_of(entry: Entry):
 
     # 2. The language of the fence from the suffix; unknown suffixes get a plain fence
     suffix = entry.suffix.lower()
-    language = LANGUAGE_BY_SUFFIX.get(suffix, suffix.lstrip("."))
-    return CodeBlock(code, language) if language else CodeBlock(code)
+    language = get_language(suffix) or suffix.lstrip(".")
+    return CodeBlock(code, language) if _LANGUAGE.fullmatch(language) else CodeBlock(code)
 ```
 
 The table of languages is [`LANGUAGE_BY_SUFFIX`](../README_EXTRACTOR_CONSTANTS.md#language_by_suffix).
@@ -441,7 +441,7 @@ def render_plain(
 
     # 3. One block per file
     for entry in entries:
-        lines += [f"# FILE: {entry.relative}", entry.text.rstrip("\n"), ""]
+        lines += [f"# FILE: {clean_name(entry.relative)}", entry.text.rstrip("\n"), ""]
 
     # 4. Exactly one line ending at the end
     return "\n".join(lines).rstrip("\n") + "\n"
@@ -508,7 +508,7 @@ def build_tree(paths: Sequence[str]) -> str:
     for path in paths:
         node = root
         for part in path.split("/"):
-            node = node.setdefault(part, {})
+            node = node.setdefault(clean_name(part), {})
 
     # 2. Draw it
     return "\n".join(format_tree_lines(root))
@@ -582,6 +582,12 @@ register_builtin_renderers()
 </details>
 
 [▲ Back to top](#-table-of-contents)
+
+---
+
+### Errors of this package
+
+It raises no cards of its own: what a renderer raises surfaces unchanged.
 
 ---
 

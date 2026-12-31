@@ -117,7 +117,7 @@ def test_an_output_name_that_is_a_path_is_refused_before_anything_is_written(fol
     before = sorted(path.name for path in folder.iterdir())
     with pytest.raises(ParamError) as caught:
         extract_here(folder / "run.py", output_name=name, quiet=True)
-    assert caught.value.error_name == "EXTRACTOR_CONFIG_INVALID"
+    assert caught.value.error_name == "EXTRACTOR_CONFIG_INVALID_ERROR"
     assert sorted(path.name for path in folder.iterdir()) == before
 
 
@@ -162,7 +162,7 @@ def test_an_unknown_parameter_is_refused(folder) -> None:
 
 def test_a_wrong_type_is_refused(folder) -> None:
     with pytest.raises(ValidationError):
-        extract_here(folder / "run.py", overwrite="force", quiet=True)
+        extract_here(folder / "run.py", overwrite="clobber", quiet=True)
 
 
 def test_the_options_are_keyword_only(folder) -> None:

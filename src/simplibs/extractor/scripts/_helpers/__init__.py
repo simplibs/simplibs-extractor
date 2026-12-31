@@ -1,4 +1,4 @@
-from .print_result import print_result
+from .load_plugins_or_warn import load_plugins_or_warn
 
 
 _DESIGN_NOTES = """
@@ -10,5 +10,5 @@ Plain imports only.
 
 | Component      | Type     | Description                                          |
 | :------------- | :------- | :--------------------------------------------------- |
-| `print_result` | Function | Prints a result's summary, headline colored.         |
+| `load_plugins_or_warn` | Function | Loads the add-ons and warns about failed ones. |
 """

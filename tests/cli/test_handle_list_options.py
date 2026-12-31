@@ -69,7 +69,7 @@ def test_an_unknown_system_gives_a_config_card_that_names_the_known_ones(subtest
         invalid_params=("nothing",),
         valid_params=("python",),
         exception_type=ParamError,
-        error_name="EXTRACTOR_CONFIG_INVALID",
+        error_name="EXTRACTOR_CONFIG_INVALID_ERROR",
         label="option '--list-profiles'",
         value="nothing",
         problem="No profile is registered for the system 'nothing'.",

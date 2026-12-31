@@ -7,7 +7,7 @@ from simplibs.style import set_styles_enabled
 # Outers
 from ..logic import extract_many
 from ..plugins import load_plugins
-from ..scripts._helpers import print_result
+from ..scripts import print_result
 # Inners
 from ._helpers import describe_result, print_error
 from .build_configs import build_configs
@@ -28,10 +28,20 @@ def run_cli(argv: Sequence[str] | None = None) -> int:
 
     Returns:
         The exit code: `0` everything succeeded, `1` some extraction failed or
-        selected nothing, `2` the command was refused before anything ran.
+        selected nothing, `2` the command was refused before anything ran,
+        `130` the person pressed Ctrl+C.
         (`--help` and syntax errors of the arguments exit through `argparse`.)
     """
-    arguments = list(sys.argv[1:] if argv is None else argv)
+    # 1. Ctrl+C is a decision of the person, not a crash; writes are atomic, so no half output stays
+    try:
+        return _run(list(sys.argv[1:] if argv is None else argv))
+    except KeyboardInterrupt:
+        print("\nInterrupted.", file=sys.stderr)
+        return 130
+
+
+def _run(arguments: list[str]) -> int:
+    """The command itself; see `run_cli` for the exit codes."""
 
     # 1. Installed add-ons first: their profiles and formats belong in the parser's choices
     loaded, failed = load_plugins()
@@ -92,7 +102,7 @@ The profile choice of `init` lists the profiles of installed add-ons.
 
 ## What Is Caught
 `SimpleError` only: the cards of this library and of `simplibs-cli`
-(`CLI_NOT_INTERACTIVE`, ...) that mean "refused". A bug keeps its traceback.
+(`CLI_NOT_INTERACTIVE_ERROR`, ...) that mean "refused". A bug keeps its traceback.
 `Ctrl+C` is not caught.
 
 ## Output

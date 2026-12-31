@@ -1,9 +1,11 @@
 from simplibs.validate import validate_call
+# Outers
+from ..exceptions import SimplibsExtractorError
 # Inners
 from ._helpers import PROFILE_REGISTRY
 
 
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def list_systems() -> list[str]:
     """List the systems that have at least one registered profile, sorted."""
 

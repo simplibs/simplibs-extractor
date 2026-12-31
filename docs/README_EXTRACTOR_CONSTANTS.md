@@ -1,4 +1,4 @@
-# 🔢 `constants` — Fixed Values
+# 🔢 `extractor/constants` — Fixed Values
 
 The `constants` package holds the fixed values the library agrees on with itself: the default limits and
 names, the marker that identifies an output, the table of code-fence languages, the entry-point group of the
@@ -66,8 +66,9 @@ is changed through the field or parameter that *starts* from it (`ExtractionConf
 * [`PLUGIN_GROUP`](#plugin_group)
 * [`DEFAULT_SCRIPT_NAME`](#default_script_name)
 * [`SCRIPT_TEMPLATE`](#script_template)
+* [Errors of this package](#errors-of-this-package)
 
-[⬅️ Back to main README](../README.md#-annotations-and-constants)
+[⬅️ Back to main README](../README.md#️-annotations-and-constants)
 
 ---
 
@@ -270,6 +271,10 @@ register_renderer("names", render_names)
 by the next run. The `unique` policy makes `extraction (1).md` and `backup` makes a backup file — names
 nobody could list in advance. The marker identifies an output **whatever it is called**, backups included.
 
+**It stands on a line of its own,** bare or inside a comment (`<!-- -->`, `#`, `//`, `/* */`, `--`, `;`). A line
+that only mentions it does not count. `SECRET_FILE_PATTERNS` and `SECRET_EXAMPLE_NAMES` (in
+`simplibs.extractor.constants`) name the files that are left out as secrets, and the example files that are not.
+
 **A custom format must write it.** A renderer of your own is responsible for putting the marker into the
 first lines of its output (see the example). Without it the output is read as an ordinary file the next
 time the folder is extracted.
@@ -298,7 +303,7 @@ lines = [
 Looked for by [`is_generated_file`](logic/README_EXTRACTOR_READ.md) in the first `MARKER_SCAN_LINES` lines:
 
 ```python
-return any(GENERATED_MARKER in line for line in head)
+return any(_MARKER_LINE.fullmatch(line) for line in head)   # the marker alone, bare or in a comment
 ```
 
 </details>
@@ -609,4 +614,10 @@ even run — without touching the disk.
 
 ---
 
-[⬅️ Back to main README](../README.md#-annotations-and-constants)
+### Errors of this package
+
+It raises no cards: the package holds values only.
+
+---
+
+[⬅️ Back to main README](../README.md#️-annotations-and-constants)

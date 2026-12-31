@@ -1,5 +1,7 @@
 from typing import NoReturn
 from simplibs.exception import ParamError
+# Outers
+from ...exceptions import SimplibsExtractorError
 
 
 def raise_invalid_output_name_error(name: str) -> NoReturn:
@@ -11,13 +13,13 @@ def raise_invalid_output_name_error(name: str) -> NoReturn:
 
     # 1. Raise structured ParamError wrapping a ValueError
     raise ParamError(
-        error_name="EXTRACTOR_CONFIG_INVALID",
+        error_name="EXTRACTOR_CONFIG_INVALID_ERROR",
         label="parameter 'output_name'",
         value=name,
         problem=f"{name!r} is not a usable file name.",
         expected="A plain file name such as 'extraction.md' (no folders).",
         how_to_fix="Pass only a name, or give a full path through target=... instead.",
-        exception=ValueError,
+        exception=(SimplibsExtractorError, ValueError),
     )
 
 

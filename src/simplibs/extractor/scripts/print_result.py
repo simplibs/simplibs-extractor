@@ -1,7 +1,7 @@
 from simplibs.style import ERROR, SUCCESS
 # Outers
-from ...definitions import ExtractionResult
-from ...logic import format_summary
+from ..definitions import ExtractionResult
+from ..logic import format_summary
 
 
 def print_result(result: ExtractionResult) -> None:

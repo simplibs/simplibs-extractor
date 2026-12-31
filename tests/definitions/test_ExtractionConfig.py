@@ -10,7 +10,6 @@ from simplibs.extractor.definitions import ExtractionConfig, Profile
 # ---------------------------------------------------------------- defaults and raw values
 
 def test_defaults() -> None:
-    """Only `source` is required; everything else has its documented default."""
     config = ExtractionConfig(source=Path("project"))
     assert config.target is None
     assert config.profile is None
@@ -28,7 +27,7 @@ def test_defaults() -> None:
 
 
 def test_values_are_stored_as_given() -> None:
-    """Nothing is normalized here - `resolve_config` does that later."""
+    # Nothing is normalized here - `resolve_config` does that later.
     config = ExtractionConfig(source="src", target="out/x.md", profile="python/code-clean")
     assert config.source == "src"
     assert config.target == "out/x.md"
@@ -63,7 +62,7 @@ def test_accepts_rules_for_include_and_exclude() -> None:
 
 @pytest.mark.parametrize("names", [frozenset({"node_modules"}), frozenset()])
 def test_accepts_ignore_names_as_frozenset(names) -> None:
-    """An empty frozenset is a real choice ('ignore nothing'), different from None ('use the default')."""
+    # An empty frozenset is a real choice ('ignore nothing'), different from None ('use the default').
     assert ExtractionConfig(source="src", ignore_names=names).ignore_names == names
 
 
@@ -74,7 +73,6 @@ def test_accepts_every_overwrite_policy(policy) -> None:
 
 @pytest.mark.parametrize("value", [None, 1, 5_000_000])
 def test_accepts_max_file_size(value) -> None:
-    """None switches the limit off."""
     assert ExtractionConfig(source="src", max_file_size=value).max_file_size == value
 
 
@@ -111,7 +109,7 @@ def test_accepts_format_title_and_flags() -> None:
         {"source": "src", "recursive": "yes"},
         {"source": "src", "format": "Markdown"},
         {"source": "src", "format": "two words"},
-        {"source": "src", "overwrite": "force"},
+        {"source": "src", "overwrite": "clobber"},
         {"source": "src", "dry_run": "no"},
         {"source": "src", "max_file_size": -1},
         {"source": "src", "max_file_size": "big"},
@@ -122,7 +120,7 @@ def test_accepts_format_title_and_flags() -> None:
     ],
 )
 def test_rejects_invalid_values(kwargs) -> None:
-    """A config is user input: a wrong type or shape fails when it is built, not during the run."""
+    # A config is user input: a wrong type or shape fails when it is built, not during the run.
     with pytest.raises(ValidationError):
         ExtractionConfig(**kwargs)
 
@@ -145,7 +143,7 @@ def test_config_uses_slots() -> None:
 
 
 def test_replace_makes_a_changed_copy() -> None:
-    """`extract(**overrides)` relies on this: one change, the rest stays."""
+    # `extract(**overrides)` relies on this: one change, the rest stays.
     config = ExtractionConfig(source="src", title="T")
     changed = replace(config, dry_run=True)
     assert changed.dry_run is True
@@ -154,9 +152,8 @@ def test_replace_makes_a_changed_copy() -> None:
 
 
 def test_replace_validates_the_new_value() -> None:
-    """A bad override is rejected just like a bad constructor argument."""
     with pytest.raises(ValidationError):
-        replace(ExtractionConfig(source="src"), overwrite="force")
+        replace(ExtractionConfig(source="src"), overwrite="clobber")
 
 
 def test_configs_with_the_same_values_are_equal() -> None:

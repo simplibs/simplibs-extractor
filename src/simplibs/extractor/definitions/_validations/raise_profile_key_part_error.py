@@ -1,5 +1,7 @@
 from typing import Any, NoReturn
 from simplibs.exception import ParamError
+# Outers
+from ...exceptions import SimplibsExtractorError
 
 
 def raise_profile_key_part_error(part_name: str, value: Any) -> NoReturn:
@@ -15,13 +17,13 @@ def raise_profile_key_part_error(part_name: str, value: Any) -> NoReturn:
 
     # 2. Raise structured ParamError wrapping a ValueError
     raise ParamError(
-        error_name="EXTRACTOR_PROFILE_INVALID",
+        error_name="EXTRACTOR_PROFILE_INVALID_ERROR",
         label=f"profile {part_name}",
         value=value,
         problem=f"The {part_name} {value!r} cannot be a part of a profile key.",
         expected=expected,
         how_to_fix=f"Provide {expected}.",
-        exception=ValueError,
+        exception=(SimplibsExtractorError, ValueError),
     )
 
 

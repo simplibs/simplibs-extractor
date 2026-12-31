@@ -37,6 +37,8 @@ is the registration of the built-in profile `generic/all`.
 | `register_language`   | Function | Registers the fence language of a suffix.                    |
 | `register_profile`    | Function | Registers a profile under its key.                           |
 | `register_renderer`   | Function | Registers a renderer under a format name.                    |
+| `_helpers` | Folder | Private helpers of this folder. |
+| `_validations` | Folder | The errors of this folder. |
 
 ## `replace_existing=True` for the Built-In
 Re-importing or reloading the package must not fail on its own profile.

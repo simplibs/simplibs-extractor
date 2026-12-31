@@ -1,6 +1,8 @@
 from collections.abc import Sequence
 from typing import NoReturn
 from simplibs.exception import NotFoundError
+# Outers
+from ...exceptions import SimplibsExtractorError
 
 
 def raise_profile_not_found_error(
@@ -19,7 +21,7 @@ def raise_profile_not_found_error(
 
     # 2. Raise structured NotFoundError wrapping a LookupError
     raise NotFoundError(
-        error_name="EXTRACTOR_PROFILE_NOT_FOUND",
+        error_name="EXTRACTOR_PROFILE_NOT_FOUND_ERROR",
         label=f"profile '{key}'",
         value=key,
         problem=f"No profile is registered under '{key}'.",
@@ -28,7 +30,7 @@ def raise_profile_not_found_error(
             "Check the spelling of the key ('system/name').",
             "Install the package that provides the profile (for example simplibs-code-extractor).",
         ),
-        exception=LookupError,
+        exception=(SimplibsExtractorError, LookupError),
     )
 
 

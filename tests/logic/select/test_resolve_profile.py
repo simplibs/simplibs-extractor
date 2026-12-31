@@ -12,7 +12,7 @@ def test_none_gives_the_built_in_profile() -> None:
 
 
 def test_a_profile_is_returned_as_it_is() -> None:
-    """Even a profile that was never registered is used directly."""
+    # Even a profile that was never registered is used directly.
     profile = Profile("python", "unregistered")
     assert resolve_profile(profile) is profile
 
@@ -40,7 +40,7 @@ def test_an_unknown_key_gives_a_not_found_card(subtests) -> None:
         invalid_params=("python/missing",),
         valid_params=("generic/all",),
         exception_type=NotFoundError,
-        error_name="EXTRACTOR_PROFILE_NOT_FOUND",
+        error_name="EXTRACTOR_PROFILE_NOT_FOUND_ERROR",
         label="profile 'python/missing'",
         value="python/missing",
         verbose=False,

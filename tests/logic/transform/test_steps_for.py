@@ -63,6 +63,6 @@ def test_any_mapping_type_works(make_action) -> None:
 
 
 def test_keys_are_matched_in_lowercase_only(make_action) -> None:
-    """An uppercase key can never match: the lookup lowercases the suffix, not the keys (which is why Profile rejects them)."""
+    # An uppercase key can never match: the lookup lowercases the suffix, not the keys (which is why Profile rejects them).
     assert steps_for({".PY": make_action(str.upper)}, ".py") is None
     assert steps_for({".PY": make_action(str.upper)}, ".PY") is None

@@ -2,7 +2,7 @@ from pathlib import Path
 import pytest
 from simplibs.extractor.definitions import ExtractionConfig, ExtractionResult, FileReport
 from simplibs.extractor.logic.report import format_summary
-from simplibs.extractor.scripts._helpers import print_result
+from simplibs.extractor.scripts import print_result
 
 
 def _result(*statuses: str, **overrides) -> ExtractionResult:
@@ -56,6 +56,5 @@ def test_it_returns_nothing(capsys) -> None:
 
 
 def test_the_output_has_no_escape_codes_when_styles_are_off(capsys) -> None:
-    """The conftest switches styling off, so the headline is plain text too."""
     print_result(_result("ok"))
     assert "\x1b" not in capsys.readouterr().out

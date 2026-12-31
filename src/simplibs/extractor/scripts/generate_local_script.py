@@ -3,17 +3,16 @@ from simplibs.file import write_text
 from simplibs.path import PathLike, normalize_path
 # Outers
 from ..constants import DEFAULT_SCRIPT_NAME
-from ..definitions import Profile
 from ..logic.select import resolve_profile
-from ..plugins import load_plugins
 # Inners
-from ._validations import raise_not_python_script_error
+from ._helpers import load_plugins_or_warn
+from ._validations import raise_not_python_script_error, raise_profile_object_error
 from .render_script import render_script
 
 
 def generate_local_script(
     path: PathLike,
-    profile: Profile | str | None = None,
+    profile: str | None = None,
     *,
     overwrite: bool = False,
 ) -> Path:
@@ -21,7 +20,7 @@ def generate_local_script(
 
     Args:
         path: The script file (`*.py`), or a folder, which gets `extract_here.py`.
-        profile: A `Profile`, a registered key, or `None` for `generic/all`. A key may belong to
+        profile: A registered key, or `None` for `generic/all`. A key may belong to
             an add-on; the installed add-ons are loaded first (see `load_plugins`).
         overwrite: Replace the script if it already exists.
 
@@ -29,7 +28,7 @@ def generate_local_script(
         The path of the written script.
 
     Raises:
-        ParamError: If the file name does not end with `.py`.
+        ParamError: If the file name does not end with `.py`, or `profile` is not a key.
         NotFoundError: If the profile is not registered.
         AlreadyExistsError: If the script exists and `overwrite` is False.
     """
@@ -43,14 +42,18 @@ def generate_local_script(
     if target.suffix != ".py":
         raise_not_python_script_error(target)
 
-    # 3. A key may belong to an add-on that has not registered yet: let the installed ones do it first
-    if isinstance(profile, str):
-        load_plugins()
+    # 3. The script can only remember a key
+    if profile is not None and not isinstance(profile, str):
+        raise_profile_object_error(profile)
 
-    # 4. The profile is resolved now, so a typo fails before anything is written
+    # 4. A key may belong to an add-on that has not registered yet: let the installed ones do it first
+    if isinstance(profile, str):
+        load_plugins_or_warn()
+
+    # 5. The profile is resolved now, so a typo fails before anything is written
     key = resolve_profile(profile).key
 
-    # 5. Written atomically; `overwrite=False` makes the file library refuse an existing script
+    # 6. Written atomically; `overwrite=False` makes the file library refuse an existing script
     return write_text(target, render_script(target.name, key), overwrite=overwrite)
 
 

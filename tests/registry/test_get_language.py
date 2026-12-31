@@ -28,7 +28,6 @@ def test_the_case_of_the_suffix_is_ignored(suffix) -> None:
 
 @pytest.mark.parametrize("suffix", [".lua", ".nothing", "", "py", "."])
 def test_an_unknown_suffix_has_no_language(suffix) -> None:
-    """Not knowing is an answer, not an error."""
     assert get_language(suffix) is None
 
 

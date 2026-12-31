@@ -86,7 +86,7 @@ def test_the_simplibs_methods_win_when_a_logger_has_both() -> None:
 
 
 def test_the_message_and_its_arguments_are_passed_on_unformatted() -> None:
-    """Formatting belongs to the logger (and is skipped when the level is off)."""
+    # Formatting belongs to the logger (and is skipped when the level is off).
     logger = SimplibsLike()
     RunLog(logger).info("a %s b %d", "x", 5)
     assert logger.calls == [("log_info", "a %s b %d", ("x", 5))]

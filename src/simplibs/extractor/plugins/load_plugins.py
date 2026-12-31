@@ -1,7 +1,7 @@
 import importlib.metadata
 # Outers
 from ..constants import PLUGIN_GROUP
-from ..logic._common import describe_failure
+from ..logic.describe_failure import describe_failure
 
 
 def load_plugins(

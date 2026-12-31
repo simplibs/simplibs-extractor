@@ -11,7 +11,7 @@ from simplibs.extractor.registry import register_profile
 from simplibs.extractor.registry._helpers import GENERIC_ALL
 
 CONFIG_FIELDS = (
-    "add_tree", "dry_run", "exclude", "format", "ignore_names", "include", "max_file_size",
+    "add_tree", "dry_run", "exclude", "format", "ignore_names", "include", "include_secrets", "max_file_size",
     "overwrite", "profile", "recursive", "skip_paths", "source", "target", "title",
 )
 
@@ -102,7 +102,7 @@ def test_unknown_profile_gives_a_not_found_card(source, subtests) -> None:
         invalid_params=("python/missing",),
         valid_params=("generic/all",),
         exception_type=NotFoundError,
-        error_name="EXTRACTOR_PROFILE_NOT_FOUND",
+        error_name="EXTRACTOR_PROFILE_NOT_FOUND_ERROR",
         value="python/missing",
         verbose=False,
     )
@@ -115,7 +115,7 @@ def test_unregistered_format_of_the_config_gives_a_config_invalid_card(source, s
         invalid_params=("pdf",),
         valid_params=("plain",),
         exception_type=ParamError,
-        error_name="EXTRACTOR_CONFIG_INVALID",
+        error_name="EXTRACTOR_CONFIG_INVALID_ERROR",
         label="parameter 'format'",
         value="pdf",
         problem="No renderer is registered for the format 'pdf'.",
@@ -130,7 +130,7 @@ def test_unregistered_format_of_the_profile_is_found_too(source, subtests) -> No
         lambda: resolve_config(None, {"source": source, "profile": profile}),
         invalid_params=(),
         exception_type=ParamError,
-        error_name="EXTRACTOR_CONFIG_INVALID",
+        error_name="EXTRACTOR_CONFIG_INVALID_ERROR",
         value="pdf",
         verbose=False,
     )
@@ -146,7 +146,7 @@ def test_missing_source_folder_gives_a_not_found_card(tmp_path, subtests) -> Non
         invalid_params=(missing,),
         valid_params=(tmp_path,),
         exception_type=NotFoundError,
-        error_name="EXTRACTOR_SOURCE_NOT_FOUND",
+        error_name="EXTRACTOR_SOURCE_NOT_FOUND_ERROR",
         label=f"source '{normalize_path(missing)}'",
         value=str(normalize_path(missing)),
         verbose=False,
@@ -161,7 +161,7 @@ def test_a_file_is_not_a_source(tmp_path, subtests) -> None:
         lambda path: resolve_config(None, {"source": path}),
         invalid_params=(file,),
         exception_type=NotFoundError,
-        error_name="EXTRACTOR_SOURCE_NOT_FOUND",
+        error_name="EXTRACTOR_SOURCE_NOT_FOUND_ERROR",
         verbose=False,
     )
 
@@ -169,7 +169,7 @@ def test_a_file_is_not_a_source(tmp_path, subtests) -> None:
 # ---------------------------------------------------------------- parameters that are not config fields
 
 def test_the_known_parameters_are_exactly_the_config_fields() -> None:
-    """The set of fields is the public list of parameters of extract(); a change must be a deliberate one."""
+    # The set of fields is the public list of parameters of extract(); a change must be a deliberate one.
     assert tuple(sorted(field.name for field in dataclasses.fields(ExtractionConfig))) == CONFIG_FIELDS
 
 
@@ -180,7 +180,7 @@ def test_unknown_parameter_gives_a_config_invalid_card(source, subtests) -> None
         invalid_params=({"source": source, "sourc": 1},),
         valid_params=({"source": source},),
         exception_type=ParamError,
-        error_name="EXTRACTOR_CONFIG_INVALID",
+        error_name="EXTRACTOR_CONFIG_INVALID_ERROR",
         label="extraction parameters",
         value=["sourc"],
         problem="Unknown parameter(s): sourc.",
@@ -195,7 +195,7 @@ def test_every_unknown_parameter_is_named_sorted(source, subtests) -> None:
         lambda overrides: resolve_config(None, overrides),
         invalid_params=({"source": source, "zeta": 1, "alpha": 2},),
         exception_type=ParamError,
-        error_name="EXTRACTOR_CONFIG_INVALID",
+        error_name="EXTRACTOR_CONFIG_INVALID_ERROR",
         value=["alpha", "zeta"],
         problem="Unknown parameter(s): alpha, zeta.",
         verbose=False,
@@ -213,7 +213,7 @@ def test_unknown_parameter_is_reported_before_a_missing_source(subtests) -> None
         lambda overrides: resolve_config(None, overrides),
         invalid_params=({"typo": 1},),
         exception_type=ParamError,
-        error_name="EXTRACTOR_CONFIG_INVALID",
+        error_name="EXTRACTOR_CONFIG_INVALID_ERROR",
         label="extraction parameters",
         verbose=False,
     )
@@ -228,7 +228,7 @@ def test_no_config_and_no_source_gives_a_config_invalid_card(subtests, overrides
         lambda values: resolve_config(None, values),
         invalid_params=(overrides,),
         exception_type=ParamError,
-        error_name="EXTRACTOR_CONFIG_INVALID",
+        error_name="EXTRACTOR_CONFIG_INVALID_ERROR",
         label="parameter 'source'",
         value=None,
         problem="No config and no 'source' were given.",
@@ -263,12 +263,12 @@ def test_ready_config_itself_is_not_changed(source) -> None:
 
 def test_a_bad_override_is_rejected_like_a_bad_config_value(source) -> None:
     with pytest.raises(ValidationError):
-        resolve_config(ExtractionConfig(source=source), {"overwrite": "force"})
+        resolve_config(ExtractionConfig(source=source), {"overwrite": "clobber"})
 
 
 def test_a_bad_value_without_a_config_is_rejected_too(source) -> None:
     with pytest.raises(ValidationError):
-        resolve_config(None, {"source": source, "overwrite": "force"})
+        resolve_config(None, {"source": source, "overwrite": "clobber"})
 
 
 def test_the_source_can_be_overridden(source, tmp_path) -> None:

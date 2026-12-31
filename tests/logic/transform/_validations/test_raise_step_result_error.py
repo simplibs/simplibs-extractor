@@ -2,6 +2,7 @@ import pytest
 from simplibs.exception import OperationError, SimpleError
 from simplibs.exception.testing import assert_exception_function
 from simplibs.extractor.logic.transform._validations import raise_step_result_error
+from simplibs.extractor import SimplibsExtractorError
 
 
 class UpperStep:
@@ -19,14 +20,12 @@ class UpperStep:
     ids=["None", "int", "list", "bytes", "tuple", "float"],
 )
 def test_raise_step_result_error_contract(subtests, step, step_name, result) -> None:
-    """Verify raise_step_result_error produces a well-formed OperationError card naming the step and what it returned."""
-
     exc = assert_exception_function(
         subtests,
         raise_step_result_error,
         invalid_params=(step, result),
         exception_type=OperationError,
-        error_name="EXTRACTOR_STEP_RESULT_INVALID",
+        error_name="EXTRACTOR_STEP_RESULT_INVALID_ERROR",
         label=f"result of step {step_name}",
         value=result,
         problem=f"The step returned {type(result).__name__}, not str.",
@@ -35,7 +34,7 @@ def test_raise_step_result_error_contract(subtests, step, step_name, result) -> 
             "Make the step return the transformed text.",
             "Check the order of the steps: each one receives the text the previous one returned.",
         ),
-        exception=TypeError,
+        exception=(SimplibsExtractorError, TypeError),
         verbose=False,
     )
 

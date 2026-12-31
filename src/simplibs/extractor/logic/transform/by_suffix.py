@@ -1,9 +1,11 @@
 from collections.abc import Sequence
 from simplibs.actions import Action
 from simplibs.validate import validate_call
+# Outers
+from ...exceptions import SimplibsExtractorError
 
 
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def by_suffix(step: Action, suffixes: Sequence[str]) -> dict[str, Action]:
     """Give the same step to every one of the given suffixes.
 
@@ -33,6 +35,6 @@ The same step object is used for every suffix; it holds no state.
 
 ## The Keys Are Checked Where They Are Used
 Whether a key is a usable suffix (lowercase, a dot and something after it)
-is decided when the `Profile` is built (`EXTRACTOR_PROFILE_INVALID`), so a
+is decided when the `Profile` is built (`EXTRACTOR_PROFILE_INVALID_ERROR`), so a
 mistake is reported against the profile, once, with its name.
 """

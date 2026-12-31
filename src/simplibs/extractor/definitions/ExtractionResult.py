@@ -17,7 +17,7 @@ class ExtractionResult:
         dry_run: Whether the run only planned.
         files: One report per file that was considered.
         bytes_in: The total size of the original texts.
-        bytes_out: The total size of the texts after the steps.
+        bytes_out: The size of the whole rendered output (headings and tree included), in UTF-8 bytes.
         tokens_estimate: A rough token count of the output text.
         duration: The run time in seconds.
         fatal: The reason the whole run stopped, or `None`.

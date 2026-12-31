@@ -1,4 +1,4 @@
-# 🏃 `logic` — Putting the Phases Together
+# 🏃 `extractor/logic` — Putting the Phases Together
 
 The run — three functions in the root of `logic`, above the six phase packages — is the **entry point of the library**: `extract()` runs one extraction through all six
 phases, `extract_many()` runs several in a row, and `failure_result()` turns a run that could not start into a
@@ -63,7 +63,7 @@ code, and a script or an application does whatever it needs.
 ## What is public
 
 `extract` and `extract_many` are exported from the package root. `failure_result` is declared in the
-`__all__` of `simplibs.extractor.logic`; the helpers in `logic/_helpers` (and `logic/_common`) are private.
+`__all__` of `simplibs.extractor.logic`; the helpers in `logic/_helpers` (and `logic/_commons`) are private.
 
 ---
 
@@ -80,6 +80,7 @@ code, and a script or an application does whatever it needs.
 * [`process_source`](#process_source)
 * [`RunLog`](#runlog)
 * [`build_title`](#build_title)
+* [Errors of this package](#errors-of-this-package)
 
 [⬅️ Back to main README](../../README.md#-running-an-extraction)
 
@@ -104,11 +105,11 @@ config, and the original is untouched.
 sizes, the output path and whether anything was written. Problems with single files are **inside** it.
 
 **Raises:**
-`ParamError` (`EXTRACTOR_CONFIG_INVALID`) — an unknown parameter, no source, an unknown format.
-`NotFoundError` (`EXTRACTOR_SOURCE_NOT_FOUND`, `EXTRACTOR_PROFILE_NOT_FOUND`) — the source is not a folder, or
+`ParamError` (`EXTRACTOR_CONFIG_INVALID_ERROR`) — an unknown parameter, no source, an unknown format.
+`NotFoundError` (`EXTRACTOR_SOURCE_NOT_FOUND_ERROR`, `EXTRACTOR_PROFILE_NOT_FOUND_ERROR`) — the source is not a folder, or
 the profile is not registered.
 `ValidationError` — a value has the wrong type (`overwrite="clobber"`).
-`AlreadyExistsError` (`EXTRACTOR_TARGET_EXISTS`), `StateError` (`EXTRACTOR_TARGET_IS_DIR`), `AccessError`,
+`AlreadyExistsError` (`EXTRACTOR_TARGET_EXISTS_ERROR`), `StateError` (`EXTRACTOR_TARGET_IS_DIR_ERROR`), `AccessError`,
 `ConversionError` — from the write, when the output cannot be written.
 
 **Example usage:**
@@ -116,13 +117,16 @@ the profile is not registered.
 ```python
 from simplibs.extractor import ExtractionConfig, extract
 from simplibs.path.rules import HasSuffix
+from simplibs.extractor import load_plugins
+
+load_plugins()                      # `python/...` profiles come from the installed add-on
 
 # 1. Keywords only
 result = extract(source="my_project")
 result = extract(source="my_project", profile="python/code-clean", dry_run=True)
 
 # 2. A ready config
-config = ExtractionConfig(source="my_project", profile="python/code-clean", include=HasSuffix(".py"))
+config = ExtractionConfig(source="my_project", profile="python/code-clean", include=HasSuffix(".py"), dry_run=True)
 result = extract(config)
 
 # 3. Both: the keywords change a copy of the config
@@ -140,7 +144,7 @@ extract(source="no_such_folder")                        # raises NotFoundError
 extract(source="my_project", profile="python/nope")     # raises NotFoundError — the card lists the registered keys
 
 # 6. A file that cannot be used is a line in the result, not an exception
-[(f.relative, f.reason) for f in result.skipped_files]  # -> [('logo.png', 'not a text file')]
+[(f.relative, f.reason) for f in result.skipped_files]  # -> [('logo.png', 'binary or not UTF-8 text')]
 ```
 
 **`result.target` is the path that was really written.** Under the `unique` policy it is the numbered name
@@ -162,7 +166,7 @@ extract(source="my_project", logger=logging.getLogger("extractor"))
 ```text
 INFO Extracting /home/me/my_project with profile generic/all
 INFO Selected 5 file(s)
-DEBUG logo.png: skipped (not a text file)
+DEBUG logo.png: skipped (binary or not UTF-8 text)
 DEBUG src/app.py: ok
 ...
 INFO Done: /home/me/my_project/extraction.md
@@ -306,7 +310,7 @@ second profile must not throw away the first one's output — and the report sho
 <summary>🔍 Under the hood</summary>
 
 ```python
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def extract_many(
     configs: Sequence[ExtractionConfig],
     *,
@@ -443,7 +447,7 @@ def process_source(
     config, profile = plan.config, plan.profile
 
     # 1. Read; a skipped or failed file stops here
-    report, text = read_source(path, config.source, config.max_file_size)
+    report, text = read_source(path, config.source, config.max_file_size, config.include_secrets)
     if text is None:
         return report, None
 
@@ -568,6 +572,12 @@ def build_title(config: ExtractionConfig) -> str:
 </details>
 
 [▲ Back to top](#-table-of-contents)
+
+---
+
+### Errors of this package
+
+It raises no cards of its own: the cards of the phases surface from `extract`, and `extract_many` returns them in `fatal`.
 
 ---
 

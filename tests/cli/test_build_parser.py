@@ -86,21 +86,21 @@ def test_an_unknown_format_is_refused() -> None:
 
 
 def test_a_format_registered_later_becomes_a_choice() -> None:
-    """The choices are read when the parser is built, so add-ons loaded before it are included."""
+    # The choices are read when the parser is built, so add-ons loaded before it are included.
     with pytest.raises(SystemExit):
         _parse("--format", "fancy")
     register_renderer("fancy", lambda entries, context: "fancy")
     assert _parse("--format", "fancy").format == "fancy"
 
 
-@pytest.mark.parametrize("policy", ["overwrite", "unique", "backup", "error"])
+@pytest.mark.parametrize("policy", ["overwrite", "unique", "backup", "error", "force"])
 def test_every_overwrite_policy_is_accepted(policy) -> None:
     assert _parse("--overwrite", policy).overwrite == policy
 
 
 def test_an_unknown_overwrite_policy_is_refused() -> None:
     with pytest.raises(SystemExit) as caught:
-        _parse("--overwrite", "force")
+        _parse("--overwrite", "clobber")
     assert caught.value.code == 2
 
 
@@ -160,3 +160,15 @@ def test_help_mentions_the_program_and_the_init_command(capsys) -> None:
     printed = capsys.readouterr().out
     assert "simplibs-extractor" in printed
     assert "init" in printed
+
+
+def test_include_secrets_is_off_unless_asked() -> None:
+    assert _parse().include_secrets is False
+    assert _parse("--include-secrets").include_secrets is True
+
+
+def test_version_is_printed_and_ends_the_command(capsys) -> None:
+    with pytest.raises(SystemExit) as caught:
+        _parse("--version")
+    assert caught.value.code == 0
+    assert capsys.readouterr().out.startswith("simplibs-extractor ")

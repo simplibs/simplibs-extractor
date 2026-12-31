@@ -2,6 +2,7 @@ from collections.abc import Sequence
 # Outers
 from ...constants import GENERATED_MARKER
 from ...definitions import Entry
+from .._commons import clean_name
 # Inners
 from .RenderContext import RenderContext
 from .build_tree import build_tree
@@ -35,7 +36,7 @@ def render_plain(
 
     # 3. One block per file
     for entry in entries:
-        lines += [f"# FILE: {entry.relative}", entry.text.rstrip("\n"), ""]
+        lines += [f"# FILE: {clean_name(entry.relative)}", entry.text.rstrip("\n"), ""]
 
     # 4. Exactly one line ending at the end
     return "\n".join(lines).rstrip("\n") + "\n"

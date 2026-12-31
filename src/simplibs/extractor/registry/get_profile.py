@@ -1,11 +1,12 @@
 from simplibs.validate import validate_call
 # Outers
+from ..exceptions import SimplibsExtractorError
 from ..definitions import Profile
 # Inners
 from ._helpers import PROFILE_REGISTRY
 from ._validations import raise_profile_not_found_error
 
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def get_profile(key: str) -> Profile:
     """Return the profile registered under a key.
 

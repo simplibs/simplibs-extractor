@@ -1,13 +1,14 @@
 from collections.abc import Callable
 from simplibs.validate import validate_call
 # Outers
+from ..exceptions import SimplibsExtractorError
 from ..annotations import OutputFormat
 # Inners
 from ._helpers import RENDERER_REGISTRY
 from ._validations import raise_renderer_exists_error
 
 
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def register_renderer(
     name: OutputFormat,
     func: Callable[..., str],

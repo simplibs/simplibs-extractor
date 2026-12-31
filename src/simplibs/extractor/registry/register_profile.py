@@ -1,11 +1,12 @@
 from simplibs.validate import validate_call
 # Outers
+from ..exceptions import SimplibsExtractorError
 from ..definitions import Profile
 # Inners
 from ._helpers import PROFILE_REGISTRY
 from ._validations import raise_profile_exists_error
 
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def register_profile(
     profile: Profile,
     *,

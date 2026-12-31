@@ -1,9 +1,11 @@
 from simplibs.validate import validate_call
+# Outers
+from ..exceptions import SimplibsExtractorError
 # Inners
 from ._helpers import RENDERER_REGISTRY
 
 
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def list_formats() -> list[str]:
     """List the registered output formats, sorted."""
 

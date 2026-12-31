@@ -29,4 +29,6 @@ code, which a console script passes to `sys.exit`.
 | `normalize_positionals` | Function | Sorts the three positional words into their roles.       |
 | `run_cli`               | Function | The command; returns the exit code.                      |
 | `run_init`              | Function | The `init` subcommand.                                   |
+| `_helpers` | Folder | Private helpers of this folder. |
+| `_validations` | Folder | The errors of this folder. |
 """

@@ -1,11 +1,12 @@
 from simplibs.validate import validate_call
 # Outers
+from ..exceptions import SimplibsExtractorError
 from ..definitions import Profile
 # Inners
 from ._helpers import PROFILE_REGISTRY
 
 
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def list_profiles(system: str | None = None) -> list[Profile]:
     """List the registered profiles, sorted by key.
 

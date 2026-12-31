@@ -116,7 +116,7 @@ def test_an_output_that_is_a_file_gives_a_config_card(subtests, source, tmp_path
         invalid_params=(file,),
         valid_params=(tmp_path / "folder",),
         exception_type=ParamError,
-        error_name="EXTRACTOR_CONFIG_INVALID",
+        error_name="EXTRACTOR_CONFIG_INVALID_ERROR",
         label="option '-o'",
         value=str(normalize_path(file)),
         problem=f"'{normalize_path(file)}' is a file, but -o takes a folder.",
@@ -129,7 +129,7 @@ def test_an_output_that_is_a_file_gives_a_config_card(subtests, source, tmp_path
 def test_an_unknown_key_is_refused_before_anything_runs(source) -> None:
     with pytest.raises(NotFoundError) as caught:
         build_configs(_args(), ["t/a", "t/nothing"], source, False)
-    assert caught.value.error_name == "EXTRACTOR_PROFILE_NOT_FOUND"
+    assert caught.value.error_name == "EXTRACTOR_PROFILE_NOT_FOUND_ERROR"
 
 
 def test_two_profiles_with_one_output_name_are_refused(subtests, source) -> None:
@@ -139,7 +139,7 @@ def test_two_profiles_with_one_output_name_are_refused(subtests, source) -> None
         invalid_params=("generic/all", "t/also-default"),
         valid_params=("generic/all", "t/a"),
         exception_type=ParamError,
-        error_name="EXTRACTOR_CONFIG_INVALID",
+        error_name="EXTRACTOR_CONFIG_INVALID_ERROR",
         label="profiles",
         value=["generic/all", "t/also-default"],
         problem="Two or more of these profiles write the same output file.",
@@ -153,6 +153,6 @@ def test_the_same_key_twice_is_refused(source) -> None:
 
 
 def test_with_o_the_profiles_still_share_one_folder_so_one_name_is_still_refused(source, tmp_path) -> None:
-    """With -o every profile goes to the same folder, so the check is the same as without it."""
+    # With -o every profile goes to the same folder, so the check is the same as without it.
     with pytest.raises(ParamError):
         build_configs(_args("-o", str(tmp_path / "out")), ["generic/all", "t/also-default"], source, False)

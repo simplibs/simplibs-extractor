@@ -10,7 +10,6 @@ from simplibs.extractor.definitions import Profile
 # ---------------------------------------------------------------- defaults and key
 
 def test_defaults() -> None:
-    """Only `system` and `name` are required."""
     profile = Profile("python", "code-clean")
     assert profile.description == ""
     assert profile.include is None
@@ -76,7 +75,6 @@ def _build_with(field: str, value: str) -> Profile:
 @pytest.mark.parametrize("field", ["system", "name"])
 @pytest.mark.parametrize("value", ["", "   ", "a/b", "a,b", "a b", " a", "a "])
 def test_unusable_key_part_gives_a_profile_invalid_card(subtests, field, value) -> None:
-    """A key part with a separator, whitespace or nothing at all fails when the profile is built."""
     expected = f"a non-blank {field} without '/', ',' or whitespace"
     assert_exception_function(
         subtests,
@@ -84,7 +82,7 @@ def test_unusable_key_part_gives_a_profile_invalid_card(subtests, field, value) 
         invalid_params=(field, value),
         valid_params=(field, "python"),
         exception_type=ParamError,
-        error_name="EXTRACTOR_PROFILE_INVALID",
+        error_name="EXTRACTOR_PROFILE_INVALID_ERROR",
         label=f"profile {field}",
         value=value,
         problem=f"The {field} {value!r} cannot be a part of a profile key.",
@@ -96,7 +94,7 @@ def test_unusable_key_part_gives_a_profile_invalid_card(subtests, field, value) 
 @pytest.mark.parametrize("field", ["system", "name"])
 @pytest.mark.parametrize("value", [None, 5, b"python", ["python"]])
 def test_non_string_key_part_is_rejected_by_the_type_layer(field, value) -> None:
-    """A wrong type never reaches the character check - validation catches it first."""
+    # A wrong type never reaches the character check - validation catches it first.
     with pytest.raises(ValidationError):
         _build_with(field, value)
 
@@ -105,14 +103,13 @@ def test_non_string_key_part_is_rejected_by_the_type_layer(field, value) -> None
 
 @pytest.mark.parametrize("output_name", ["a/b.md", "../x.md", "sub/extraction.md", ""])
 def test_unusable_output_name_gives_a_profile_invalid_card(subtests, output_name) -> None:
-    """An output name must be a plain file name, never a path."""
     assert_exception_function(
         subtests,
         lambda value: Profile("python", "x", output_name=value),
         invalid_params=(output_name,),
         valid_params=("ok.md",),
         exception_type=ParamError,
-        error_name="EXTRACTOR_PROFILE_INVALID",
+        error_name="EXTRACTOR_PROFILE_INVALID_ERROR",
         label="profile output_name",
         value=output_name,
         problem=f"The output name {output_name!r} is not a usable file name.",
@@ -131,14 +128,14 @@ def test_non_string_output_name_is_rejected_by_the_type_layer(output_name) -> No
 
 @pytest.mark.parametrize("key", ["py", ".PY", ".Py", ".", "", "*.py", " .py"])
 def test_unusable_steps_key_gives_a_profile_invalid_card(subtests, dummy_action, key) -> None:
-    """A key that can never match a file suffix is rejected at build time, not silently ignored on every run."""
+    # A key that can never match a file suffix is rejected at build time, not silently ignored on every run.
     assert_exception_function(
         subtests,
         lambda value: Profile("python", "x", steps={value: dummy_action}),
         invalid_params=(key,),
         valid_params=(".py",),
         exception_type=ParamError,
-        error_name="EXTRACTOR_PROFILE_INVALID",
+        error_name="EXTRACTOR_PROFILE_INVALID_ERROR",
         label="profile steps key",
         value=key,
         problem=f"The steps key {key!r} can never match a file.",
@@ -148,7 +145,6 @@ def test_unusable_steps_key_gives_a_profile_invalid_card(subtests, dummy_action,
 
 
 def test_a_single_action_needs_no_key_check(dummy_action) -> None:
-    """Only a mapping has keys to check."""
     assert Profile("python", "x", steps=dummy_action).steps is dummy_action
 
 
@@ -162,7 +158,6 @@ def test_wrong_steps_type_is_rejected_by_the_type_layer(steps) -> None:
 
 @pytest.mark.parametrize("format_name", ["Markdown", "two words", "", "-x", "1x", "a.b"])
 def test_wrong_format_shape_is_rejected_by_the_type_layer(format_name) -> None:
-    """The shape of a format name is part of the `OutputFormat` type, so validation rejects it."""
     with pytest.raises(ValidationError):
         Profile("python", "x", format=format_name)
 
@@ -183,7 +178,7 @@ def test_description_must_be_text(description) -> None:
 # ---------------------------------------------------------------- frozen, slots, replace, equality
 
 def test_profile_is_frozen() -> None:
-    """A registered profile is shared by every run, so nobody may change it."""
+    # A registered profile is shared by every run, so nobody may change it.
     profile = Profile("python", "x")
     with pytest.raises(FrozenInstanceError):
         profile.name = "y"  # type: ignore[misc]
@@ -202,7 +197,6 @@ def test_replace_makes_a_changed_copy() -> None:
 
 
 def test_replace_checks_the_new_value_again() -> None:
-    """A copy with a bad name fails the same way as a new profile with a bad name."""
     with pytest.raises(ParamError):
         replace(Profile("python", "x"), name="a/b")
 

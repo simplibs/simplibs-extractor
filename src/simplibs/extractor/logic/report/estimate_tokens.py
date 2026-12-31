@@ -1,10 +1,12 @@
 import math
 from simplibs.validate import validate_call
+# Outers
+from ...exceptions import SimplibsExtractorError
 # Inners
 from ._validations import raise_chars_per_token_error
 
 
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def estimate_tokens(
     text: str,
     chars_per_token: float | int = 4.0,

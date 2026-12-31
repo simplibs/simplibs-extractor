@@ -1,5 +1,7 @@
 from typing import NoReturn
 from simplibs.exception import ParamError
+# Outers
+from ...exceptions import SimplibsExtractorError
 
 
 def raise_renderer_exists_error(name: str) -> NoReturn:
@@ -11,13 +13,13 @@ def raise_renderer_exists_error(name: str) -> NoReturn:
 
     # 1. Raise structured ParamError wrapping a ValueError
     raise ParamError(
-        error_name="EXTRACTOR_CONFIG_INVALID",
+        error_name="EXTRACTOR_CONFIG_INVALID_ERROR",
         label=f"renderer '{name}'",
         value=name,
         problem=f"A renderer is already registered for the format '{name}'.",
         expected="A format name that is not registered yet, or replace_existing=True.",
         how_to_fix="Pass replace_existing=True, or choose a different format name.",
-        exception=ValueError,
+        exception=(SimplibsExtractorError, ValueError),
     )
 
 

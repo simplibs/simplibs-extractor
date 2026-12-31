@@ -11,7 +11,7 @@ def test_starts_with_every_built_in_language() -> None:
 
 
 def test_is_not_the_constant_itself() -> None:
-    """A copy: registering a language must never change the read-only table."""
+    # A copy: registering a language must never change the read-only table.
     assert LANGUAGE_REGISTRY is not LANGUAGE_BY_SUFFIX
 
 

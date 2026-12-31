@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 from unittest.mock import MagicMock
 import pytest
@@ -89,7 +90,6 @@ def test_housekeeping_folders_are_skipped_by_default(project, needs_standard_ign
 
 
 def test_own_ignore_names_replace_the_default(project) -> None:
-    """With a custom set the default is gone: `sub` is skipped, but `.git` and `__pycache__` are read."""
     relatives = _relatives(project, _select(project, ignore_names=frozenset({"sub"})))
     assert relatives == {"a.py", "b.txt", ".git/config", "__pycache__/x.pyc"}
 
@@ -127,7 +127,6 @@ def test_given_target_inside_the_source_is_never_selected(project, needs_standar
 
 
 def test_other_output_file_in_the_source_is_still_selected(project, needs_standard_ignores) -> None:
-    """Only the file this run writes is banned; a different old extraction is just a text file."""
     (project / "extraction.md").write_text("old output\n", encoding="utf-8")
     relatives = _relatives(project, _select(project, target=project / "sub" / "result.md"))
     assert "extraction.md" in relatives
@@ -228,7 +227,7 @@ def _spy() -> tuple[MagicMock, list]:
 
 @pytest.mark.parametrize("parents", [(), ("tests",), ("a", "src", "tests")])
 def test_include_rule_gets_the_path_relative_to_the_source(tmp_path, parents) -> None:
-    """Where the project lies on the disk must not matter - a project inside a folder called `tests` is not dropped."""
+    # Where the project lies on the disk must not matter - a project inside a folder called `tests` is not dropped.
     root = tmp_path.joinpath(*parents, "project")
     root.mkdir(parents=True)
     _build(root, with_housekeeping=False)
@@ -255,7 +254,6 @@ def test_exclude_rule_gets_the_path_relative_to_the_source(tmp_path) -> None:
 
 
 def test_the_output_and_skipped_files_are_not_shown_to_the_rules(tmp_path) -> None:
-    """They are dropped before any rule runs."""
     root = tmp_path / "project"
     root.mkdir()
     _build(root, with_housekeeping=False)
@@ -284,7 +282,7 @@ def _secret(tmp_path: Path) -> Path:
 
 
 def test_a_link_leading_outside_is_selected_under_its_own_name(project, tmp_path, needs_standard_ignores) -> None:
-    """Whether its content may be read is decided by the read phase; the selection only names it."""
+    # Whether its content may be read is decided by the read phase; the selection only names it.
     _link(project / "link.txt", _secret(tmp_path))
     assert _relatives(project, _select(project)) == PROJECT_FILES | {"link.txt"}
 
@@ -299,3 +297,18 @@ def test_the_rules_see_a_link_by_its_own_name(tmp_path) -> None:
     _select(root, profile=Profile("t", "x", include=rule))
 
     assert {Path(path).as_posix() for path in seen} == PROJECT_FILES | {"link.txt"}
+
+
+def test_a_path_that_does_not_start_with_the_source_is_resolved_first(tmp_path, monkeypatch) -> None:
+    real = tmp_path / "real"
+    real.mkdir()
+    (real / "a.py").write_text("x = 1\n", encoding="utf-8")
+    link = tmp_path / "link"
+    _link(link, real)
+    module = sys.modules["simplibs.extractor.logic.select.select_sources"]
+    monkeypatch.setattr(module, "collect_files", lambda *args, **kwargs: [link / "a.py"])
+    rule, seen = _spy()
+
+    _select(real, profile=Profile("t", "x", include=rule))
+
+    assert [Path(path).as_posix() for path in seen] == ["a.py"]

@@ -3,7 +3,7 @@ from typing import Any
 from simplibs.exception.testing import maybe_subtest
 # Outers
 from ...definitions import Profile
-from ...definitions._helpers import is_suffix_key
+from ...definitions import is_suffix_key
 from ...logic import apply_steps, steps_for
 
 

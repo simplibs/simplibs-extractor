@@ -122,7 +122,7 @@ def test_a_failure_of_a_step_stays_one_line(root, make_action) -> None:
 
 
 def test_an_interrupt_is_not_swallowed(root, make_action) -> None:
-    """Only ordinary errors belong to the file; Ctrl+C belongs to the user."""
+    # Only ordinary errors belong to the file; Ctrl+C belongs to the user.
     path = _write(root, "a.py", "x = 1\n")
 
     def interrupted(text):
@@ -144,7 +144,7 @@ def test_a_binary_file_is_skipped_and_the_steps_never_see_it(root, make_action) 
 
     assert entry is None
     assert report.status == "skipped"
-    assert report.reason == "not a text file"
+    assert report.reason == "binary or not UTF-8 text"
     assert seen == []
 
 
@@ -224,7 +224,7 @@ def test_a_partial_report_keeps_what_was_known_about_the_file(root, make_action)
 
 
 def test_the_later_steps_of_a_chain_still_run(root, make_action) -> None:
-    """A warning does not stop the pipeline: the next step gets the text and works on it."""
+    # A warning does not stop the pipeline: the next step gets the text and works on it.
     path = _write(root, "a.py", "abc\n")
     profile = Profile("t", "chain", steps=make_action(_warns_with("w"), name="First") >> make_action(str.upper, name="Second"))
     report, entry = process_source(path, _plan(root, profile=profile))

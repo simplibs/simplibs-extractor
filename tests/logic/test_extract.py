@@ -148,7 +148,7 @@ def test_the_format_of_the_profile_is_used(root) -> None:
 # ---------------------------------------------------------------- running it again
 
 def test_a_second_run_gives_the_same_output(root) -> None:
-    """Deterministic, and the first output is not read as a source of the second."""
+    # Deterministic, and the first output is not read as a source of the second.
     first = extract(source=root)
     first_text = first.target.read_bytes()
     second = extract(source=root)
@@ -228,7 +228,7 @@ def test_backup_policy_keeps_a_copy_of_the_old_output(root) -> None:
 def test_a_binary_file_is_skipped(root) -> None:
     _write(root, "logo.png", b"\x89PNG\r\n\x1a\n\x00\x00\x00")
     result = extract(source=root)
-    assert {report.relative: report.reason for report in result.skipped_files} == {"logo.png": "not a text file"}
+    assert {report.relative: report.reason for report in result.skipped_files} == {"logo.png": "binary or not UTF-8 text"}
     assert "logo.png" not in _output(result)
     assert result.success is True
 
@@ -352,7 +352,7 @@ def test_an_unknown_format(root) -> None:
 
 def test_a_wrong_type_is_a_validation_error(root) -> None:
     with pytest.raises(ValidationError):
-        extract(source=root, overwrite="force")
+        extract(source=root, overwrite="clobber")
 
 
 def test_the_logger_is_keyword_only(root) -> None:
@@ -392,7 +392,7 @@ def test_skipped_files_are_logged_with_their_reason(root) -> None:
     _write(root, "logo.png", b"\x89PNG\r\n\x1a\n\x00\x00\x00")
     logger = FakeLogger()
     extract(source=root, logger=logger)
-    assert ("debug", "logo.png: skipped (not a text file)") in logger.records
+    assert ("debug", "logo.png: skipped (binary or not UTF-8 text)") in logger.records
 
 
 def test_a_failed_file_is_a_warning_and_the_end_is_not_a_success(root, make_action) -> None:
@@ -428,3 +428,14 @@ def test_no_logger_means_silence(root, capsys) -> None:
     captured = capsys.readouterr()
     assert captured.out == ""
     assert captured.err == ""
+
+
+def test_a_secret_stays_out_unless_the_config_asks(tmp_path) -> None:
+    # The default is what protects a person who never heard of the parameter
+    (tmp_path / "a.py").write_text("x = 1\n", encoding="utf-8")
+    (tmp_path / "server.pem").write_text("PRIVATE-KEY\n", encoding="utf-8")
+    out = tmp_path / "out.md"
+    extract(source=tmp_path, target=out)
+    assert "PRIVATE-KEY" not in out.read_text(encoding="utf-8")
+    extract(source=tmp_path, target=out, include_secrets=True)
+    assert "PRIVATE-KEY" in out.read_text(encoding="utf-8")

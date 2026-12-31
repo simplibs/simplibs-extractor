@@ -1,5 +1,7 @@
 from typing import Any, NoReturn
 from simplibs.exception import OperationError
+# Outers
+from ....exceptions import SimplibsExtractorError
 
 
 def raise_step_result_error(
@@ -15,7 +17,7 @@ def raise_step_result_error(
 
     # 1. Raise structured OperationError wrapping a TypeError
     raise OperationError(
-        error_name="EXTRACTOR_STEP_RESULT_INVALID",
+        error_name="EXTRACTOR_STEP_RESULT_INVALID_ERROR",
         label=f"result of step {type(step).__name__}",
         value=result,
         problem=f"The step returned {type(result).__name__}, not str.",
@@ -24,7 +26,7 @@ def raise_step_result_error(
             "Make the step return the transformed text.",
             "Check the order of the steps: each one receives the text the previous one returned.",
         ),
-        exception=TypeError,
+        exception=(SimplibsExtractorError, TypeError),
     )
 
 

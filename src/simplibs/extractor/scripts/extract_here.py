@@ -4,9 +4,9 @@ from simplibs.path import PathLike, is_valid_filename, normalize_path
 from ..definitions import ExtractionResult, Profile
 from ..logic import extract
 from ..logic.select import resolve_profile
-from ..plugins import load_plugins
 # Inners
-from ._helpers import print_result
+from ._helpers import load_plugins_or_warn
+from .print_result import print_result
 from ._validations import raise_invalid_output_name_error
 
 
@@ -50,7 +50,7 @@ def extract_here(
 
     # 2. A key may belong to an add-on that has not registered yet: let the installed ones do it first
     if isinstance(profile, str):
-        load_plugins()
+        load_plugins_or_warn()
 
     # 3. The profile is resolved now: its output name is needed and a typo should fail first
     chosen = resolve_profile(profile)

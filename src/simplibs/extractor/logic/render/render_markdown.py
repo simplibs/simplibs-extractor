@@ -1,3 +1,4 @@
+import re
 from collections.abc import Sequence
 from simplibs.markdown import CodeBlock, Document, InlineCode, MarkdownText, Paragraph
 from simplibs.markdown.presets import H1, H2
@@ -5,9 +6,14 @@ from simplibs.markdown.presets import H1, H2
 from ...constants import GENERATED_MARKER
 from ...definitions import Entry
 from ...registry import get_language
+from .._commons import clean_name
 # Inners
 from .RenderContext import RenderContext
 from .build_tree import build_tree
+
+
+# What may follow an opening fence
+_LANGUAGE = re.compile(r"[\w+#.-]+")
 
 
 def render_markdown(
@@ -37,7 +43,7 @@ def render_markdown(
 
     # 3. One heading and one code block per file
     for entry in entries:
-        blocks.append(H2(InlineCode(entry.relative)))
+        blocks.append(H2(InlineCode(clean_name(entry.relative))))
         blocks.append(_code_of(entry))
 
     # 4. The marker is written as plain text: its presence is what the read phase relies on
@@ -56,7 +62,7 @@ def _code_of(entry: Entry):
     # 2. The language of the fence from the suffix; unknown suffixes get a plain fence
     suffix = entry.suffix.lower()
     language = get_language(suffix) or suffix.lstrip(".")
-    return CodeBlock(code, language) if language else CodeBlock(code)
+    return CodeBlock(code, language) if _LANGUAGE.fullmatch(language) else CodeBlock(code)
 
 
 _DESIGN_NOTES = """

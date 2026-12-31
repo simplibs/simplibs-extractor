@@ -1,5 +1,7 @@
 from typing import NoReturn
 from simplibs.exception import ParamError
+# Outers
+from ...exceptions import SimplibsExtractorError
 
 
 def raise_language_exists_error(suffix: str) -> NoReturn:
@@ -11,13 +13,13 @@ def raise_language_exists_error(suffix: str) -> NoReturn:
 
     # 1. Raise structured ParamError wrapping a ValueError
     raise ParamError(
-        error_name="EXTRACTOR_CONFIG_INVALID",
+        error_name="EXTRACTOR_CONFIG_INVALID_ERROR",
         label=f"language of '{suffix}'",
         value=suffix,
         problem=f"A language is already registered for the suffix '{suffix}'.",
         expected="A suffix that has no language yet, or replace_existing=True.",
         how_to_fix="Pass replace_existing=True, or choose a different suffix.",
-        exception=ValueError,
+        exception=(SimplibsExtractorError, ValueError),
     )
 
 

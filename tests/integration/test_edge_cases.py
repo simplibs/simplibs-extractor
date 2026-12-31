@@ -122,7 +122,7 @@ def test_a_user_file_that_mentions_the_marker_below_the_head_is_still_extracted(
 
 
 def test_a_file_that_starts_with_the_marker_is_taken_for_an_old_output(root) -> None:
-    """The documented price of the marker: whatever starts with it is never extracted."""
+    # The documented price of the marker: whatever starts with it is never extracted.
     _write(root, "old.txt", f"# {GENERATED_MARKER}\nbody\n")
     _write(root, "ok.txt", "x\n")
     result = extract(source=root)

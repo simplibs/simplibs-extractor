@@ -1,4 +1,4 @@
-# 📦 `definitions` — Data Objects
+# 📦 `extractor/definitions` — Data Objects
 
 The `definitions` package holds the **data objects** the whole library passes around: what you describe a run
 with (`ExtractionConfig`, `Profile`), what a run hands back (`ExtractionResult`, `FileReport`) and what flows
@@ -36,7 +36,7 @@ built by code that already knows what it is doing, so they stay plain dataclasse
 
 > **What an object cannot check.** A type cannot say that a folder exists or that a profile key is
 > registered. `ExtractionConfig(source="no_such_folder")` is a valid object; the folder is checked when the run
-> **resolves** the configuration (`EXTRACTOR_SOURCE_NOT_FOUND`). `Profile` is the exception — it checks the
+> **resolves** the configuration (`EXTRACTOR_SOURCE_NOT_FOUND_ERROR`). `Profile` is the exception — it checks the
 > characters of its key, its output name and its steps keys itself, because a profile that can never work
 > should never exist.
 
@@ -76,6 +76,7 @@ Every file leaves the read and transform phases as a `FileReport` and — if it 
 
 * [`Entry`](#entry)
 * [`Resolved`](#resolved)
+* [Errors of this package](#errors-of-this-package)
 
 [⬅️ Back to main README](../README.md#-definitions--data-objects)
 
@@ -103,6 +104,7 @@ Every file leaves the read and transform phases as a `FileReport` and — if it 
 | `add_tree`      | `bool`                        | `True`        | Whether the output starts with a directory tree.                                                     |
 | `title`         | `str \| None`                 | `None`        | The heading of the output; `None` means `Extraction: <source folder name>`.                          |
 | `skip_paths`    | `tuple[PathLike, ...]`        | `()`          | Extra files that never enter the extraction (for example an embedded script).                        |
+| `include_secrets` | `bool`                      | `False`       | Read files whose name suggests a secret.                                         |
 
 **Returns:** a frozen `ExtractionConfig`.
 
@@ -115,6 +117,10 @@ Every file leaves the read and transform phases as a `FileReport` and — if it 
 ```python
 from simplibs.extractor import ExtractionConfig, extract
 from simplibs.path.rules import HasSuffix, ParentNameIs
+from simplibs.rules import IsIn
+from simplibs.extractor import load_plugins
+
+load_plugins()                      # `python/...` profiles come from the installed add-on
 
 config = ExtractionConfig(source="my_project")                  # only `source` is required
 config.overwrite                                                # -> 'overwrite'
@@ -125,7 +131,7 @@ config = ExtractionConfig(
     source="my_project",
     profile="python/code-clean",
     include=HasSuffix(".py"),
-    exclude=ParentNameIs("tests"),
+    exclude=ParentNameIs(IsIn(("tests",))),
     overwrite="unique",
     max_file_size=200_000,
 )
@@ -139,7 +145,7 @@ ExtractionConfig(source="my_project", include=[HasSuffix(".py")])   # raises Val
 ```
 
 **One rule, not a list.** `include` and `exclude` are single `Rule` objects; you compose them with `&`, `|`
-and `~` (`HasSuffix(".py") & ~ParentNameIs("tests")`). A list would leave open whether its items combine by AND
+and `~` (`HasSuffix(".py") & ~ParentNameIs(IsIn(("tests",)))`). A list would leave open whether its items combine by AND
 or by OR.
 
 **A config can only narrow a profile.** `include` is combined with the profile's by **AND** and `exclude` by
@@ -158,9 +164,10 @@ profile up is the job of [`resolve_config`](logic/README_EXTRACTOR_SELECT.md), w
 <summary>🔍 Under the hood</summary>
 
 ```python
-@validate_dataclass
+@validate_dataclass(exception=SimplibsExtractorError)
 @dataclass(frozen=True, slots=True)
 class ExtractionConfig:
+
     source: PathLike
     target: PathLike | None = None
     profile: Profile | str | None = None
@@ -175,6 +182,7 @@ class ExtractionConfig:
     add_tree: bool = True
     title: str | None = None
     skip_paths: tuple[PathLike, ...] = ()
+    include_secrets: bool = False
 ```
 
 `@validate_dataclass` sits **above** `@dataclass`, as its README requires: it wraps the `__init__` that
@@ -230,7 +238,7 @@ is called. Registered under the key `"system/name"`.
 
 **Raises:**
 `ValidationError` — a field has the wrong type or value (`format="Markdown"`, a list instead of a `Rule`).
-`ParamError` (`EXTRACTOR_PROFILE_INVALID`) — `system` or `name` is blank, padded, or contains `/`, `,` or
+`ParamError` (`EXTRACTOR_PROFILE_INVALID_ERROR`) — `system` or `name` is blank, padded, or contains `/`, `,` or
 whitespace; `output_name` is not a portable file name; a key of a `steps` mapping is neither `"*"` nor a
 lowercase suffix.
 
@@ -240,6 +248,7 @@ lowercase suffix.
 import re
 from simplibs.extractor import Profile, extract, register_profile
 from simplibs.path.rules import HasSuffix, ParentNameIs
+from simplibs.rules import IsIn
 from simplibs.text.actions import RemoveMatches
 from simplibs.text.presets import COMPACT
 
@@ -247,7 +256,7 @@ profile = Profile(
     system="python", name="code-clean",
     description="Python sources without comments and blank lines.",
     include=HasSuffix(".py"),                                   # rules judge the path inside the source
-    exclude=ParentNameIs("tests"),
+    exclude=ParentNameIs(IsIn(("tests",))),
     steps=RemoveMatches(pattern=re.compile(r"#.*")) >> COMPACT,
     output_name="python_clean.md",
 )
@@ -291,9 +300,10 @@ The built-in profile `generic/all` is a `Profile` with no rules and no steps; se
 <summary>🔍 Under the hood</summary>
 
 ```python
-@validate_dataclass
+@validate_dataclass(exception=SimplibsExtractorError)
 @dataclass(frozen=True, slots=True)
 class Profile:
+
     system: str
     name: str
     description: str = ""
@@ -322,6 +332,7 @@ class Profile:
 
     @property
     def key(self) -> str:
+        """The registry key, `"system/name"`."""
         return f"{self.system}/{self.name}"
 ```
 
@@ -395,7 +406,7 @@ result.target.name                                      # -> 'extraction.md'
 result.profile_key                                      # -> 'generic/all'
 
 [f.relative for f in result.ok_files]                   # -> ['README.md', 'src/app.py', 'src/config.py', 'tests/test_app.py']
-[(f.relative, f.reason) for f in result.skipped_files]  # -> [('logo.png', 'not a text file')]
+[(f.relative, f.reason) for f in result.skipped_files]  # -> [('logo.png', 'binary or not UTF-8 text')]
 result.error_files                                      # -> ()
 result.tokens_estimate                                  # -> 115     a rough guess: characters / 4
 
@@ -519,6 +530,9 @@ is my file missing?" always has an answer.
 
 ```python
 from simplibs.extractor import extract
+from simplibs.extractor import load_plugins
+
+load_plugins()                      # `python/...` profiles come from the installed add-on
 
 result = extract(source="my_project", profile="python/code-clean", dry_run=True)
 
@@ -534,7 +548,7 @@ The reasons a file is **not** `ok` (a `"partial"` file is in the output, the oth
 | Status      | Reason                                                  | `bytes_in`        |
 |-------------|---------------------------------------------------------|-------------------|
 | `"partial"` | the text of the warning of the step (`not valid Python 3`) | the file's size |
-| `"skipped"` | `not a text file`                                       | `0`               |
+| `"skipped"` | `binary or not UTF-8 text`                                       | `0`               |
 | `"skipped"` | `generated by simplibs-extractor`                       | the file's size   |
 | `"skipped"` | `too large (1500000 > 1000000 bytes)`                   | the file's size   |
 | `"error"`   | `read failed: …`                                        | `0`               |
@@ -564,7 +578,7 @@ The read phase creates the report; the loop body completes it:
 
 ```python
 # read_source — the cheapest check first
-return FileReport(path, relative, "skipped", "not a text file"), None
+return FileReport(path, relative, "skipped", "binary or not UTF-8 text"), None
 return FileReport(path, relative, "skipped", "generated by simplibs-extractor", size), None
 return FileReport(path, relative, "skipped", f"too large ({size} > {max_size} bytes)", size), None
 return FileReport(path, relative, "error", f"read failed: {describe_failure(exc)}"), None
@@ -726,6 +740,16 @@ return Resolved(resolved_config, profile, output_format)
 </details>
 
 [▲ Back to top](#-table-of-contents)
+
+---
+
+### Errors of this package
+
+| Error name | Card | Wraps | Raised by | When |
+|---|---|---|---|---|
+| `EXTRACTOR_PROFILE_INVALID_ERROR` | `ParamError` | `ValueError` | `Profile` | A part of the key, the `output_name` or a key of `steps` is unusable |
+
+Every card also carries the mark `SimplibsExtractorError`.
 
 ---
 

@@ -1,4 +1,6 @@
 from simplibs.validate import validate_call
+# Outers
+from ..exceptions import SimplibsExtractorError
 # Inners
 from ._helpers import LANGUAGE_REGISTRY
 from ._validations import (
@@ -8,7 +10,7 @@ from ._validations import (
 )
 
 
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def register_language(
     suffix: str,
     language: str,

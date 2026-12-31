@@ -1,3 +1,4 @@
+from .exceptions import SimplibsExtractorError
 # Running an extraction
 from .logic import extract, extract_many
 from .scripts import extract_here, generate_local_script
@@ -32,6 +33,8 @@ from .constants import DEFAULT_PROFILE_KEY, GENERATED_MARKER
 
 
 __all__ = [
+    # The mark of the errors
+    "SimplibsExtractorError",
     # Running an extraction
     "extract",
     "extract_many",
@@ -80,8 +83,8 @@ profiles (`simplibs-code-extractor` is the first).
 
 ## Layers (each one looks only to the left)
 
-`annotations` <- `constants` <- `exceptions` <- `definitions` <- `registry`
-<- `logic` <- `plugins` <- `scripts` <- `cli`
+`exceptions` <- `annotations` <- `constants` <- `definitions` <- `registry`
+<- `logic` <- `plugins` <- `scripts` <- `cli` <- `testing`
 
 ## The Public Surface
 
@@ -121,10 +124,22 @@ logger libraries it would never use.
 | `estimate_tokens`        | Function  | A rough token count of a text.                                 |
 | `FileStatus`             | Type      | `ok`, `partial`, `skipped` or `error`.                         |
 | `OutputFormat`           | Type      | The name of an output format.                                  |
-| `OverwritePolicy`        | Type      | `overwrite`, `unique`, `backup` or `error`.                    |
+| `OverwritePolicy`        | Type      | `overwrite`, `unique`, `backup`, `error` or `force`.                |
 | `StepsSpec`              | Type      | One action, a suffix -> action mapping, or nothing.            |
 | `DEFAULT_PROFILE_KEY`    | Constant  | The built-in profile `generic/all`.                            |
+| `SimplibsExtractorError` | Class     | The mark of the errors of this library.                        |
 | `GENERATED_MARKER`       | Constant  | The text that marks a file as an output of this library.       |
+| `__main__` | Module | `python -m simplibs.extractor`. |
+| `annotations` | Folder | Shared type annotations. |
+| `cli` | Folder | The command line. |
+| `constants` | Folder | Fixed values. |
+| `definitions` | Folder | Data objects. |
+| `logic` | Folder | The functional core. |
+| `plugins` | Folder | Finding add-ons. |
+| `registry` | Folder | Profiles, renderers, languages. |
+| `scripts` | Folder | The extractor inside a project folder. |
+| `testing` | Folder | Testing the profiles of an add-on. |
+| `exceptions` | Folder | The mark of the library, `SimplibsExtractorError`. |
 
 ## Importing Has Two Side Effects
 The built-in profile `generic/all` and the formats `markdown` and `plain` are

@@ -1,4 +1,4 @@
-# 📊 `logic/report` — Phase 6: Say What Happened
+# 📊 `extractor/logic/report` — Phase 6: Say What Happened
 
 The last phase turns what happened into something a person or a program can use. Its centre is the
 [`ExtractionResult`](../README_EXTRACTOR_DEFINITIONS.md#extractionresult) — per-file reports, sizes, a rough
@@ -30,7 +30,7 @@ Extraction: generic/all
   target : /home/me/my_project/extraction.md (written)
   files  : 4 ok, 1 skipped, 0 errors
   size   : 133 B in -> 502 B out (~115 tokens)
-  skipped: logo.png (not a text file)
+  skipped: logo.png (binary or not UTF-8 text)
 ```
 
 ```python
@@ -48,6 +48,7 @@ refused with a `ValidationError` before the body runs.
 
 * [`estimate_tokens`](#estimate_tokens)
 * [`format_summary`](#format_summary)
+* [Errors of this package](#errors-of-this-package)
 
 [⬅️ Back to main README](../../README.md#-the-six-phases)
 
@@ -68,7 +69,7 @@ refused with a `ValidationError` before the body runs.
 the result is rounded **up**.
 
 **Raises:**
-`ParamError` (`EXTRACTOR_CONFIG_INVALID`) — `chars_per_token` is zero or negative.
+`ParamError` (`EXTRACTOR_CONFIG_INVALID_ERROR`) — `chars_per_token` is zero or negative.
 `ValidationError` — `text` is not a string, or `chars_per_token` is not a number.
 
 **Example usage:**
@@ -105,10 +106,10 @@ name and no tokenizer anywhere in the library.
 <summary>🔍 Under the hood</summary>
 
 ```python
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def estimate_tokens(
     text: str,
-    chars_per_token: float = 4.0,
+    chars_per_token: float | int = 4.0,
 ) -> int:
 
     # 1. A zero or negative ratio would divide by zero or return nonsense
@@ -174,7 +175,7 @@ Extraction: generic/all
   target : /home/me/my_project/extraction.md (written)
   files  : 4 ok, 1 skipped, 0 errors
   size   : 133 B in -> 502 B out (~115 tokens)
-  skipped: logo.png (not a text file)
+  skipped: logo.png (binary or not UTF-8 text)
 ```
 
 ```python
@@ -195,7 +196,7 @@ Extraction: python/code-clean
   files  : 2 ok, 1 skipped, 1 errors
   size   : 72 B in -> 300 B out (~75 tokens)
   error  : src/broken.py (transform failed: OperationError: ...)
-  skipped: logo.png (not a text file)
+  skipped: logo.png (binary or not UTF-8 text)
 ```
 
 ```python
@@ -235,7 +236,7 @@ format_summary(result, max_listed=0)                    # the counts only
 ```text
   files  : 2 ok, 1 partial, 1 skipped, 0 errors
   partial: src/old.py (not valid Python 3)
-  skipped: logo.png (not a text file)
+  skipped: logo.png (binary or not UTF-8 text)
 ```
 
 **Errors first.** A failed file is what a reader is looking for. Failed files are listed before partial ones, and those before skipped ones,
@@ -252,7 +253,7 @@ Nothing in the run prints on its own — everything goes through the result.
 <summary>🔍 Under the hood</summary>
 
 ```python
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def format_summary(
     result: ExtractionResult,
     *,
@@ -284,7 +285,7 @@ def format_summary(
 
     # 4. Files that need a look: errors, then partial ones, then skipped ones, capped
     for report in (*result.error_files, *result.partial_files, *result.skipped_files)[:max_listed]:
-        lines.append(f"  {report.status:<7}: {report.relative} ({report.reason})")
+        lines.append(f"  {report.status:<7}: {clean_name(report.relative)} ({report.reason})")
 
     # 5. The most common mistake deserves its own hint
     if not (result.ok_files or result.partial_files):
@@ -296,6 +297,16 @@ def format_summary(
 </details>
 
 [▲ Back to top](#-table-of-contents)
+
+---
+
+### Errors of this package
+
+| Error name | Card | Wraps | Raised by | When |
+|---|---|---|---|---|
+| `EXTRACTOR_CONFIG_INVALID_ERROR` | `ParamError` | `ValueError` | `estimate_tokens` | `chars_per_token` is not greater than zero |
+
+Every card also carries the mark `SimplibsExtractorError`.
 
 ---
 

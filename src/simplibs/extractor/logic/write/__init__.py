@@ -11,4 +11,5 @@ Plain imports, no `__all__`.
 | Component      | Type     | Description                                                   |
 | :------------- | :------- | :------------------------------------------------------------ |
 | `write_output` | Function | Writes the output by the overwrite policy, or plans the write. |
+| `_validations` | Folder | The errors of this folder. |
 """

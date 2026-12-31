@@ -41,7 +41,7 @@ def test_a_single_folder_written_with_a_path_is_the_source(word) -> None:
 
 
 def test_a_single_word_that_is_no_folder_stays_a_system() -> None:
-    """It will be refused later as an unknown system - with a card that names the known ones."""
+    # It will be refused later as an unknown system - with a card that names the known ones.
     assert _roles(_normalized("nothing")) == ("nothing", None, None)
 
 
@@ -75,7 +75,7 @@ def test_a_comma_list_of_full_keys() -> None:
 
 
 def test_an_unknown_full_key_is_still_taken_as_profiles() -> None:
-    """Whether the key exists is asked later, by the registry, with a proper card."""
+    # Whether the key exists is asked later, by the registry, with a proper card.
     assert _roles(_normalized("python/nothing")) == (None, "python/nothing", None)
 
 
@@ -90,7 +90,7 @@ def test_full_keys_followed_by_two_words_are_refused(subtests) -> None:
         invalid_params=("generic/all", "a", "b"),
         valid_params=("generic/all", "b"),
         exception_type=ParamError,
-        error_name="EXTRACTOR_CONFIG_INVALID",
+        error_name="EXTRACTOR_CONFIG_INVALID_ERROR",
         label="command-line arguments",
         value=["generic/all", "a", "b"],
         problem="Full profile keys were followed by two more words.",
@@ -110,7 +110,7 @@ def test_system_and_profiles_without_a_source_stay_as_typed() -> None:
 
 
 def test_system_and_a_folder_name_are_not_guessed() -> None:
-    """`python src` is a system and a profile called 'src'; guessing would hide a typo."""
+    # `python src` is a system and a profile called 'src'; guessing would hide a typo.
     assert _roles(_normalized("python", "src")) == ("python", "src", None)
 
 

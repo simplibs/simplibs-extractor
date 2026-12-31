@@ -1,6 +1,8 @@
 from collections.abc import Sequence
 from typing import NoReturn
 from simplibs.exception import ParamError
+# Outers
+from ....exceptions import SimplibsExtractorError
 
 
 def raise_unknown_parameter_error(
@@ -16,13 +18,13 @@ def raise_unknown_parameter_error(
 
     # 1. Raise structured ParamError wrapping a ValueError
     raise ParamError(
-        error_name="EXTRACTOR_CONFIG_INVALID",
+        error_name="EXTRACTOR_CONFIG_INVALID_ERROR",
         label="extraction parameters",
         value=unknown,
         problem=f"Unknown parameter(s): {', '.join(unknown)}.",
         expected=f"Only these parameters: {', '.join(known)}.",
         how_to_fix="Check the spelling of the parameter names.",
-        exception=ValueError,
+        exception=(SimplibsExtractorError, ValueError),
     )
 
 

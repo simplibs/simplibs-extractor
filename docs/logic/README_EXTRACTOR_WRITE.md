@@ -1,4 +1,4 @@
-# 💾 `logic/write` — Phase 5: Put It on the Disk
+# 💾 `extractor/logic/write` — Phase 5: Put It on the Disk
 
 The fifth phase takes the finished text and **writes it to the output file** — by the overwrite policy, and
 atomically. It is the only place where the extractor writes its output, and the only place where the
@@ -43,6 +43,7 @@ does, for tools built on the extractor and for tests.
 ## 🧭 Table of Contents
 
 * [`write_output`](#write_output)
+* [Errors of this package](#errors-of-this-package)
 
 [⬅️ Back to main README](../../README.md#-the-six-phases)
 
@@ -58,15 +59,15 @@ does, for tools built on the extractor and for tests.
 |-----------|-------------------|------------------------------------------------------------------------------------------|
 | `target`  | `Path`            | The intended output file.                                                                |
 | `text`    | `str`             | The rendered output.                                                                     |
-| `policy`  | `OverwritePolicy` | What to do when `target` exists: `"overwrite"`, `"unique"`, `"backup"` or `"error"`.     |
+| `policy`  | `OverwritePolicy` | What to do when `target` exists: `"overwrite"`, `"force"`, `"unique"`, `"backup"` or `"error"`.     |
 | `dry_run` | `bool`            | If `True`, decide everything and write nothing.                                          |
 
 **Returns:** the `Path` that **is** (or, in a dry run, **would be**) written. It differs from `target` only
 under the `unique` policy.
 
 **Raises:**
-`StateError` (`EXTRACTOR_TARGET_IS_DIR`) — `target` is a directory (also in a dry run).
-`AlreadyExistsError` (`EXTRACTOR_TARGET_EXISTS`) — `target` exists and the policy is `"error"` (also in a dry
+`StateError` (`EXTRACTOR_TARGET_IS_DIR_ERROR`) — `target` is a directory (also in a dry run).
+`AlreadyExistsError` (`EXTRACTOR_TARGET_EXISTS_ERROR`) — `target` exists and the policy is `"error"` (also in a dry
 run).
 The cards of `simplibs-file` (`AccessError`, `ConversionError`, …) — the write itself fails.
 
@@ -74,10 +75,11 @@ The cards of `simplibs-file` (`AccessError`, `ConversionError`, …) — the wri
 
 | Policy        | The output does **not** exist | The output **exists**                                                         | Returns                    |
 |---------------|-------------------------------|-------------------------------------------------------------------------------|----------------------------|
-| `"overwrite"` | it is written                 | it is **replaced**, atomically                                                | `target`                   |
+| `"overwrite"` | it is written                 | an **earlier output** is replaced atomically, any other file is **refused**                                                | `target`                   |
+| `"force"`     | it is written | any file is **replaced**, atomically | `target` |
 | `"unique"`    | it is written                 | the old file stays; the new one is written under a **numbered name** (`extraction (1).md`) | the numbered path |
 | `"backup"`    | it is written                 | the old file is **copied** to a backup next to it, then replaced              | `target`                   |
-| `"error"`     | it is written                 | **refused** — `EXTRACTOR_TARGET_EXISTS`                                       | *(raises)*                 |
+| `"error"`     | it is written                 | **refused** — `EXTRACTOR_TARGET_EXISTS_ERROR`                                       | *(raises)*                 |
 
 With `dry_run=True` every row gives the **same verdict** and the same returned path — only the writing and
 the backup copy are left out.
@@ -91,10 +93,11 @@ from simplibs.extractor.logic import write_output
 target = Path("out/extraction.md")
 
 # 1. The first write creates the folder as well
-write_output(target, "first\n", "overwrite", dry_run=False)         # -> Path('out/extraction.md')
+write_output(target, "# simplibs-extractor:generated\nfirst\n", "overwrite", dry_run=False)         # -> Path('out/extraction.md')
 
-# 2. overwrite: the file is replaced
-write_output(target, "second\n", "overwrite", dry_run=False)        # out/extraction.md now holds 'second'
+# 2. overwrite: an earlier output is replaced (a file without the marker would be refused; these
+#    example texts stand for outputs that carry it)
+write_output(target, "# simplibs-extractor:generated\nsecond\n", "overwrite", dry_run=False)        # out/extraction.md now holds 'second'
 
 # 3. unique: the old file is left alone, a numbered one is written
 write_output(target, "third\n", "unique", dry_run=False)            # -> out/extraction (1).md    out/extraction.md still holds 'second'
@@ -116,8 +119,8 @@ write_output(Path("out"), "x\n", "overwrite", dry_run=True)         # raises Sta
 
 | #   | Step                                                                        | In a dry run |
 |----:|-----------------------------------------------------------------------------|:------------:|
-| 1   | A directory in the way → `EXTRACTOR_TARGET_IS_DIR`                          | ✅ checked    |
-| 2   | The output exists and the policy is `error` → `EXTRACTOR_TARGET_EXISTS`     | ✅ checked    |
+| 1   | A directory in the way → `EXTRACTOR_TARGET_IS_DIR_ERROR`                          | ✅ checked    |
+| 2   | The output exists and the policy is `error` → `EXTRACTOR_TARGET_EXISTS_ERROR`     | ✅ checked    |
 | 3   | `unique` and the output exists → choose the numbered name                   | ✅ decided    |
 | 4   | **A dry run stops here and returns the path.**                              |              |
 | 5   | `backup` and the output exists → copy the old output                        | ❌ skipped    |
@@ -158,18 +161,22 @@ def write_output(
     if exists and policy == "error":
         raise_target_exists_error(target)
 
-    # 3. `unique` writes next to the existing file under a numbered name
+    # 3. `overwrite` replaces only what this library wrote; anything else needs `force`
+    if exists and policy == "overwrite" and not is_generated_file(target):
+        raise_target_not_generated_error(target)
+
+    # 4. `unique` writes next to the existing file under a numbered name
     final = make_unique_path(target) if exists and policy == "unique" else target
 
-    # 4. A dry run stops here: the decision is made, the disk is untouched
+    # 5. A dry run stops here: the decision is made, the disk is untouched
     if dry_run:
         return final
 
-    # 5. `backup` keeps the old file before it is replaced
+    # 6. `backup` keeps the old file before it is replaced
     if exists and policy == "backup":
         backup_file(target)
 
-    # 6. The write itself is atomic (draft and swap); the folder is created if missing
+    # 7. The write itself is atomic (draft and swap); the folder is created if missing
     write_text(final, text)
     return final
 ```
@@ -181,6 +188,18 @@ def write_output(
 </details>
 
 [▲ Back to top](#-table-of-contents)
+
+---
+
+### Errors of this package
+
+| Error name | Card | Wraps | Raised by | When |
+|---|---|---|---|---|
+| `EXTRACTOR_TARGET_EXISTS_ERROR` | `AlreadyExistsError` | `FileExistsError` | `write_output` | The output exists and the policy is `error` |
+| `EXTRACTOR_TARGET_IS_DIR_ERROR` | `StateError` | `IsADirectoryError` | `write_output` | The output path is a directory |
+| `EXTRACTOR_TARGET_NOT_GENERATED_ERROR` | `AlreadyExistsError` | `FileExistsError` | `write_output` | The policy is `overwrite` and the file was not written by this library |
+
+Every card also carries the mark `SimplibsExtractorError`.
 
 ---
 

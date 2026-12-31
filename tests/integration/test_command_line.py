@@ -174,7 +174,6 @@ def test_the_module_runs_the_same_command(monkeypatch, capsys) -> None:
 
 
 def test_the_command_runs_in_a_separate_process(root) -> None:
-    """The real thing: a new interpreter, no test helpers, the exit code of the process."""
     source_folder = Path(simplibs.extractor.__file__).resolve().parents[2]
     environment = dict(os.environ)
     environment["PYTHONPATH"] = os.pathsep.join(filter(None, [str(source_folder), environment.get("PYTHONPATH", "")]))

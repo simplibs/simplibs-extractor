@@ -1,5 +1,7 @@
 from typing import NoReturn
 from simplibs.exception import AlreadyExistsError
+# Outers
+from ...exceptions import SimplibsExtractorError
 
 
 def raise_profile_exists_error(key: str) -> NoReturn:
@@ -11,7 +13,7 @@ def raise_profile_exists_error(key: str) -> NoReturn:
 
     # 1. Raise structured AlreadyExistsError wrapping a ValueError
     raise AlreadyExistsError(
-        error_name="EXTRACTOR_PROFILE_EXISTS",
+        error_name="EXTRACTOR_PROFILE_EXISTS_ERROR",
         label=f"profile '{key}'",
         value=key,
         problem=f"A profile is already registered under '{key}'.",
@@ -20,7 +22,7 @@ def raise_profile_exists_error(key: str) -> NoReturn:
             "Pass replace_existing=True if replacing the profile is intended.",
             "Choose a different name for the new profile.",
         ),
-        exception=ValueError,
+        exception=(SimplibsExtractorError, ValueError),
     )
 
 

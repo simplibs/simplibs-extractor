@@ -4,7 +4,7 @@ from collections.abc import Iterable
 from pathlib import Path
 # Outers
 from ...definitions import Entry, FileReport, Resolved
-from .._common import describe_failure
+from ..describe_failure import describe_failure
 from ..read import read_source
 from ..transform import apply_steps
 
@@ -26,7 +26,7 @@ def process_source(
     config, profile = plan.config, plan.profile
 
     # 1. Read; a skipped or failed file stops here
-    report, text = read_source(path, config.source, config.max_file_size)
+    report, text = read_source(path, config.source, config.max_file_size, config.include_secrets)
     if text is None:
         return report, None
 

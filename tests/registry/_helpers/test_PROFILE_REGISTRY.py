@@ -9,5 +9,4 @@ def test_is_a_dict_keyed_by_profile_key() -> None:
 
 
 def test_built_in_profile_is_registered_at_import() -> None:
-    """`generic/all` exists as soon as the registry is imported."""
     assert PROFILE_REGISTRY[DEFAULT_PROFILE_KEY] is GENERIC_ALL

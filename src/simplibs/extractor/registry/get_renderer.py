@@ -1,11 +1,13 @@
 from collections.abc import Callable
 from simplibs.validate import validate_call
+# Outers
+from ..exceptions import SimplibsExtractorError
 # Inners
 from ._helpers import RENDERER_REGISTRY
 from ._validations import raise_unknown_renderer_error
 
 
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def get_renderer(name: str) -> Callable[..., str]:
     """Return the renderer registered for a format name.
 

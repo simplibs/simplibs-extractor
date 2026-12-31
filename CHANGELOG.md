@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [1.0.0] - 2026-12-31
+
+### 🔄 Changed
+
+* **Breaking:** `overwrite="overwrite"` (the default) replaces only an earlier output of this library; any other file raises `AlreadyExistsError`
+* **Breaking:** every error name ends with `_ERROR`: `EXTRACTOR_CONFIG_INVALID_ERROR`, `EXTRACTOR_PROFILE_EXISTS_ERROR`, `EXTRACTOR_PROFILE_INVALID_ERROR`, `EXTRACTOR_PROFILE_NOT_FOUND_ERROR`, `EXTRACTOR_SOURCE_NOT_FOUND_ERROR`, `EXTRACTOR_STEP_RESULT_INVALID_ERROR`, `EXTRACTOR_TARGET_EXISTS_ERROR`, `EXTRACTOR_TARGET_IS_DIR_ERROR`, `EXTRACTOR_TARGET_NOT_GENERATED_ERROR`
+* **Breaking:** the marker counts only when it stands alone on its line, bare or in a comment
+* **Breaking:** files that look like secrets are skipped; `ExtractionConfig.include_secrets` / `--include-secrets` includes them
+* **Breaking:** `generate_local_script` accepts a profile key or `None`, no longer a `Profile` object
+* The skip reason `not a text file` is now `binary or not UTF-8 text`
+* Dependencies: the lower bounds are raised to the current releases
+
+### ✨ Added
+
+* `SimplibsExtractorError`, the mark on every error of the library
+* `describe_failure` in `simplibs.extractor.logic`
+* The overwrite policy `"force"`
+* `--version`
+
+### 🐛 Fixed
+
+* A file name with a backtick, a line break or undecodable bytes no longer breaks the run or the output
+* `extract_here` and `generate_local_script` warn when an add-on fails to load
+* `Ctrl+C` in the command ends with a message and exit code `130`, without a traceback
+* The docstring of `ExtractionResult.bytes_out`
+* A leftover packing script is no longer part of the package
+* Examples in the documentation that no longer ran (`ParentNameIs` with a text, `python/…` profiles without `load_plugins()`)
+* The cards of `register_language`, `get_language` and `list_languages` were missing in the documentation
+
+---
+
 ## [0.2.0] - 2026-11-02
 
 ### ✨ Added

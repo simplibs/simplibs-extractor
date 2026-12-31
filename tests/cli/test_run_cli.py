@@ -49,7 +49,6 @@ def fake_extract_many(monkeypatch):
 # ----------------------------------------------------------------------
 
 def test_run_cli_returns_zero_when_every_extraction_succeeded(source, fake_extract_many, capsys) -> None:
-    """Nothing to report: the failure list stays silent."""
     code = run_cli(["generic/all", str(source), "-q"])
 
     captured = capsys.readouterr()
@@ -60,7 +59,6 @@ def test_run_cli_returns_zero_when_every_extraction_succeeded(source, fake_extra
 
 
 def test_run_cli_hands_over_one_config_per_profile_key_pointing_at_the_source(source, fake_extract_many) -> None:
-    """The refused-before-running checks pass and the configs are built from the arguments."""
     run_cli(["generic/all", str(source), "-q"])
 
     config = fake_extract_many.calls[0][0]
@@ -70,14 +68,12 @@ def test_run_cli_hands_over_one_config_per_profile_key_pointing_at_the_source(so
 
 
 def test_run_cli_a_dry_run_flag_reaches_the_config(source, fake_extract_many) -> None:
-    """The flag is decided before the first extraction runs."""
     run_cli(["generic/all", str(source), "-q", "--dry-run"])
 
     assert fake_extract_many.calls[0][0].dry_run is True
 
 
 def test_run_cli_a_list_command_returns_zero_and_runs_nothing(fake_extract_many, capsys) -> None:
-    """`--list-systems` is an answer, not an extraction."""
     code = run_cli(["--list-systems"])
 
     assert code == 0
@@ -86,7 +82,7 @@ def test_run_cli_a_list_command_returns_zero_and_runs_nothing(fake_extract_many,
 
 
 def test_run_cli_a_broken_add_on_does_not_stop_the_command(monkeypatch, capsys) -> None:
-    """A plug-in that failed to load is a warning, not a failure of the command."""
+    # A plug-in that failed to load is a warning, not a failure of the command.
     monkeypatch.setattr(MODULE, "load_plugins", lambda: ({}, {"broken-addon": "boom"}))
 
     assert run_cli(["--list-systems"]) == 0
@@ -106,7 +102,6 @@ def test_run_cli_a_broken_add_on_does_not_stop_the_command(monkeypatch, capsys) 
     ids=["fatal", "failed-files", "nothing-selected"],
 )
 def test_run_cli_returns_one_and_names_every_failed_extraction(source, fake_extract_many, capsys, changes, expected_line) -> None:
-    """The failures are listed once more at the end, one line each."""
     fake_extract_many.make = lambda config: _result(config, **changes)
 
     code = run_cli(["generic/all", str(source), "-q"])
@@ -118,8 +113,7 @@ def test_run_cli_returns_one_and_names_every_failed_extraction(source, fake_extr
 
 
 def test_run_cli_a_bug_inside_the_extraction_is_not_turned_into_an_exit_code(source, monkeypatch) -> None:
-    """Only the library's own cards are handled; a RuntimeError comes out with its traceback."""
-
+    # Only the library's own cards are handled; a RuntimeError comes out with its traceback.
     def explode(configs, **kwargs):
         raise RuntimeError("a bug")
 
@@ -134,37 +128,35 @@ def test_run_cli_a_bug_inside_the_extraction_is_not_turned_into_an_exit_code(sou
 # ----------------------------------------------------------------------
 
 def test_run_cli_without_arguments_and_without_a_terminal_is_refused(fake_extract_many, capsys) -> None:
-    """Nobody can be asked, so a card says what is missing instead of the command waiting forever."""
+    # Nobody can be asked, so a card says what is missing instead of the command waiting forever.
     code = run_cli([])
 
     captured = capsys.readouterr()
     assert code == 2
-    assert "CLI_NOT_INTERACTIVE" in captured.err
+    assert "CLI_NOT_INTERACTIVE_ERROR" in captured.err
     assert fake_extract_many.calls == []
 
 
 def test_run_cli_a_source_that_is_not_a_folder_is_refused(tmp_path, fake_extract_many, capsys) -> None:
-    """Without a terminal there is no question to replace the bad value."""
+    # Without a terminal there is no question to replace the bad value.
     code = run_cli(["generic/all", str(tmp_path / "missing")])
 
     captured = capsys.readouterr()
     assert code == 2
-    assert "CLI_NOT_INTERACTIVE" in captured.err
+    assert "CLI_NOT_INTERACTIVE_ERROR" in captured.err
     assert fake_extract_many.calls == []
 
 
 def test_run_cli_an_unknown_profile_is_refused_before_the_first_run(source, fake_extract_many, capsys) -> None:
-    """The key is resolved while the configs are built."""
     code = run_cli(["generic/no-such-profile", str(source)])
 
     captured = capsys.readouterr()
     assert code == 2
-    assert "EXTRACTOR_PROFILE_NOT_FOUND" in captured.err
+    assert "EXTRACTOR_PROFILE_NOT_FOUND_ERROR" in captured.err
     assert fake_extract_many.calls == []
 
 
 def test_run_cli_an_output_that_is_a_file_is_refused(source, tmp_path, fake_extract_many, capsys) -> None:
-    """`-o` takes a folder."""
     target = tmp_path / "taken.txt"
     target.write_text("x", encoding="utf-8")
 
@@ -172,32 +164,30 @@ def test_run_cli_an_output_that_is_a_file_is_refused(source, tmp_path, fake_extr
 
     captured = capsys.readouterr()
     assert code == 2
-    assert "EXTRACTOR_CONFIG_INVALID" in captured.err
+    assert "EXTRACTOR_CONFIG_INVALID_ERROR" in captured.err
     assert fake_extract_many.calls == []
 
 
 def test_run_cli_two_profiles_writing_the_same_file_are_refused(source, fake_extract_many, capsys) -> None:
-    """They would overwrite each other."""
+    # They would overwrite each other.
     code = run_cli(["generic/all,generic/all", str(source)])
 
     captured = capsys.readouterr()
     assert code == 2
-    assert "EXTRACTOR_CONFIG_INVALID" in captured.err
+    assert "EXTRACTOR_CONFIG_INVALID_ERROR" in captured.err
     assert fake_extract_many.calls == []
 
 
 def test_run_cli_a_list_of_profiles_of_an_unknown_system_is_refused(fake_extract_many, capsys) -> None:
-    """An unknown system is an error, not an empty list."""
     code = run_cli(["--list-profiles", "no-such-system"])
 
     captured = capsys.readouterr()
     assert code == 2
-    assert "EXTRACTOR_CONFIG_INVALID" in captured.err
+    assert "EXTRACTOR_CONFIG_INVALID_ERROR" in captured.err
     assert fake_extract_many.calls == []
 
 
 def test_run_cli_a_refusal_goes_to_standard_error_and_leaves_standard_output_clean(source, fake_extract_many, capsys) -> None:
-    """A piped result is never mixed with diagnostics."""
     run_cli(["generic/no-such-profile", str(source)])
 
     captured = capsys.readouterr()
@@ -206,7 +196,7 @@ def test_run_cli_a_refusal_goes_to_standard_error_and_leaves_standard_output_cle
 
 
 def test_run_cli_a_syntax_error_of_the_arguments_exits_through_argparse() -> None:
-    """Not a card: `argparse` prints its usage and exits with 2."""
+    # Not a card: `argparse` prints its usage and exits with 2.
     with pytest.raises(SystemExit) as raised:
         run_cli(["--no-such-option"])
 
@@ -214,7 +204,6 @@ def test_run_cli_a_syntax_error_of_the_arguments_exits_through_argparse() -> Non
 
 
 def test_run_cli_prints_each_result_when_not_quiet(source, fake_extract_many, monkeypatch) -> None:
-    """Every extraction result is presented in the normal output mode."""
     printed = []
     monkeypatch.setattr(MODULE, "print_result", printed.append)
 
@@ -229,7 +218,6 @@ def test_run_cli_prints_each_result_when_not_quiet(source, fake_extract_many, mo
 # ----------------------------------------------------------------------
 
 def test_run_cli_init_hands_over_to_run_init(tmp_path, fake_extract_many) -> None:
-    """`init` has its own parser and writes the script instead of extracting."""
     code = run_cli(["init", str(tmp_path), "--profile", "generic/all"])
 
     assert code == 0
@@ -238,5 +226,48 @@ def test_run_cli_init_hands_over_to_run_init(tmp_path, fake_extract_many) -> Non
 
 
 def test_run_cli_init_passes_its_refusal_on_as_two(tmp_path) -> None:
-    """An unknown profile makes `init` return 2 through `run_cli` too."""
     assert run_cli(["init", str(tmp_path), "--profile", "generic/no-such-profile"]) == 2
+
+
+def test_ctrl_c_ends_with_a_message_and_130(monkeypatch, capsys) -> None:
+    def interrupt():
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(sys.modules["simplibs.extractor.cli.run_cli"], "load_plugins", interrupt)
+    assert run_cli([]) == 130
+    assert "Interrupted." in capsys.readouterr().err
+
+
+def test_run_cli_no_color_switches_the_styles_off(monkeypatch) -> None:
+    calls: list[bool] = []
+    monkeypatch.setattr(MODULE, "set_styles_enabled", calls.append)
+
+    assert run_cli(["--list-systems", "--no-color"]) == 0
+    assert calls == [False]
+
+
+def test_run_cli_logs_why_an_add_on_did_not_load(monkeypatch) -> None:
+    seen: list[tuple] = []
+    monkeypatch.setattr(MODULE, "load_plugins", lambda: ([], {"broken-addon": "boom"}))
+    monkeypatch.setattr(MODULE.SimpleLogger, "log_warning", lambda self, *args: seen.append(args))
+
+    assert run_cli(["--list-systems"]) == 0
+    assert seen == [("The add-on '%s' did not load: %s", "broken-addon", "boom")]
+
+
+@pytest.mark.parametrize(
+    "argv, asked", [(["generic/all", "."], False), (["generic/all"], True), ([], True)]
+)
+def test_run_cli_asks_about_a_dry_run_only_after_another_question(monkeypatch, argv, asked) -> None:
+    seen: list[bool] = []
+
+    def stop(args, value):
+        seen.append(value)
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(MODULE, "collect_profile_keys", lambda args: ["generic/all"])
+    monkeypatch.setattr(MODULE, "collect_source", lambda args: ".")
+    monkeypatch.setattr(MODULE, "collect_dry_run", stop)
+
+    assert run_cli(argv) == 130
+    assert seen == [asked]

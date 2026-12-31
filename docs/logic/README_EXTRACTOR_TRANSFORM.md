@@ -1,4 +1,4 @@
-# 🧹 `logic/transform` — Phase 3: Clean the Text
+# 🧹 `extractor/logic/transform` — Phase 3: Clean the Text
 
 The third phase runs the **steps of the profile** on the text the [read phase](README_EXTRACTOR_READ.md)
 returned — strips comments, squeezes blank lines, whatever the profile says. One file at a time, text in, text
@@ -88,6 +88,7 @@ steps do, for tools built on the extractor and for tests.
 * [`apply_steps`](#apply_steps)
 * [`by_suffix`](#by_suffix)
 * [`steps_for`](#steps_for)
+* [Errors of this package](#errors-of-this-package)
 
 [⬅️ Back to main README](../../README.md#-the-six-phases)
 
@@ -108,7 +109,7 @@ steps do, for tools built on the extractor and for tests.
 **Returns:** the transformed `str`; the **original text** if no step applies.
 
 **Raises:**
-`OperationError` (`EXTRACTOR_STEP_RESULT_INVALID`) — the step returned something that is not a string.
+`OperationError` (`EXTRACTOR_STEP_RESULT_INVALID_ERROR`) — the step returned something that is not a string.
 Any error the step itself raises is passed on unchanged; the caller reports it for this file.
 
 **Example usage:**
@@ -147,7 +148,7 @@ apply_steps("  hello  ", {".py": upper()}, ".md")       # -> '  hello  '   no ke
 apply_steps("hello", count_lines(), ".py")              # raises OperationError — the step returned int, not str
 ```
 
-A profile is also checked when it is built (`EXTRACTOR_PROFILE_INVALID`), but the type of what a step
+A profile is also checked when it is built (`EXTRACTOR_PROFILE_INVALID_ERROR`), but the type of what a step
 **returns** can be seen only when it runs — which is why this check lives here.
 
 **Why the type check.** Steps are `Action`s, which may return anything, while the render phase needs a
@@ -186,7 +187,7 @@ The card of the type error:
 ```python
 def raise_step_result_error(step: Any, result: Any) -> NoReturn:
     raise OperationError(
-        error_name="EXTRACTOR_STEP_RESULT_INVALID",
+        error_name="EXTRACTOR_STEP_RESULT_INVALID_ERROR",
         label=f"result of step {type(step).__name__}",
         value=result,
         problem=f"The step returned {type(result).__name__}, not str.",
@@ -239,7 +240,7 @@ Profile(system="javascript", name="shout", steps=steps)      # a profile that ch
 ```
 
 **The keys are checked where they are used.** `by_suffix` does not judge whether a key is a usable suffix
-(lowercase, a dot, something after it); the `Profile` does, once, when it is built (`EXTRACTOR_PROFILE_INVALID`),
+(lowercase, a dot, something after it); the `Profile` does, once, when it is built (`EXTRACTOR_PROFILE_INVALID_ERROR`),
 so a mistake is reported against the profile and its name.
 
 **One object shared.** The same step is used for every suffix; a step holds no state.
@@ -248,7 +249,7 @@ so a mistake is reported against the profile and its name.
 <summary>🔍 Under the hood</summary>
 
 ```python
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def by_suffix(step: Action, suffixes: Sequence[str]) -> dict[str, Action]:
 
     # 1. One entry per suffix
@@ -338,6 +339,16 @@ def steps_for(steps: StepsSpec, suffix: str) -> Action | None:
 </details>
 
 [▲ Back to top](#-table-of-contents)
+
+---
+
+### Errors of this package
+
+| Error name | Card | Wraps | Raised by | When |
+|---|---|---|---|---|
+| `EXTRACTOR_STEP_RESULT_INVALID_ERROR` | `OperationError` | `TypeError` | `apply_steps` | A step returns something other than a `str` |
+
+Every card also carries the mark `SimplibsExtractorError`.
 
 ---
 

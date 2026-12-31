@@ -20,7 +20,6 @@ def test_returns_the_registered_function() -> None:
 
 
 def test_unknown_format_gives_a_config_invalid_card_listing_the_formats(subtests) -> None:
-    """The card names what exists, sorted."""
     RENDERER_REGISTRY.clear()
     register_renderer("zeta", fake_renderer)
     register_renderer("alpha", fake_renderer)
@@ -30,7 +29,7 @@ def test_unknown_format_gives_a_config_invalid_card_listing_the_formats(subtests
         invalid_params=("pdf",),
         valid_params=("alpha",),
         exception_type=ParamError,
-        error_name="EXTRACTOR_CONFIG_INVALID",
+        error_name="EXTRACTOR_CONFIG_INVALID_ERROR",
         label="parameter 'format'",
         value="pdf",
         problem="No renderer is registered for the format 'pdf'.",
@@ -47,7 +46,7 @@ def test_empty_registry_says_so(subtests) -> None:
         get_renderer,
         invalid_params=("markdown",),
         exception_type=ParamError,
-        error_name="EXTRACTOR_CONFIG_INVALID",
+        error_name="EXTRACTOR_CONFIG_INVALID_ERROR",
         expected="One of the registered formats: (none registered).",
         verbose=False,
     )

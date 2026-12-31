@@ -1,9 +1,11 @@
 from simplibs.validate import validate_call
 # Outers
+from ...exceptions import SimplibsExtractorError
 from ...definitions import ExtractionResult
+from .._commons import clean_name
 
 
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def format_summary(
     result: ExtractionResult,
     *,
@@ -45,7 +47,7 @@ def format_summary(
 
     # 4. Files that need a look: errors, then partial ones, then skipped ones, capped
     for report in (*result.error_files, *result.partial_files, *result.skipped_files)[:max_listed]:
-        lines.append(f"  {report.status:<7}: {report.relative} ({report.reason})")
+        lines.append(f"  {report.status:<7}: {clean_name(report.relative)} ({report.reason})")
 
     # 5. The most common mistake deserves its own hint
     if not (result.ok_files or result.partial_files):

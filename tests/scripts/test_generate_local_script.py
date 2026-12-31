@@ -55,9 +55,10 @@ def test_a_profile_key_is_written(tmp_path) -> None:
     assert "profile='python/code'" in _text(generate_local_script(tmp_path, "python/code"))
 
 
-def test_a_profile_object_is_written_by_its_key(tmp_path) -> None:
-    profile = Profile("python", "unregistered")
-    assert "profile='python/unregistered'" in _text(generate_local_script(tmp_path, profile))
+def test_a_profile_object_is_refused_and_nothing_is_written(tmp_path) -> None:
+    with pytest.raises(ParamError):
+        generate_local_script(tmp_path, Profile("python", "unregistered"))
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_the_script_names_itself_in_the_run_line(tmp_path) -> None:
@@ -80,7 +81,7 @@ def test_a_name_that_is_not_python_gives_a_config_invalid_card(subtests, tmp_pat
         invalid_params=(path,),
         valid_params=(tmp_path / "ok.py",),
         exception_type=ParamError,
-        error_name="EXTRACTOR_CONFIG_INVALID",
+        error_name="EXTRACTOR_CONFIG_INVALID_ERROR",
         label="parameter 'path'",
         value=str(normalize_path(path)),
         problem=f"The script name {name!r} does not end with '.py'.",

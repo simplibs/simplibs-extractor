@@ -1,6 +1,8 @@
 from pathlib import Path
 from typing import NoReturn
 from simplibs.exception import StateError
+# Outers
+from ....exceptions import SimplibsExtractorError
 
 
 def raise_target_is_dir_error(path: Path) -> NoReturn:
@@ -12,7 +14,7 @@ def raise_target_is_dir_error(path: Path) -> NoReturn:
 
     # 1. Raise structured StateError wrapping an IsADirectoryError
     raise StateError(
-        error_name="EXTRACTOR_TARGET_IS_DIR",
+        error_name="EXTRACTOR_TARGET_IS_DIR_ERROR",
         label=f"output '{path}'",
         value=str(path),
         problem=f"The output '{path}' is an existing directory, not a file.",
@@ -21,7 +23,7 @@ def raise_target_is_dir_error(path: Path) -> NoReturn:
             "Pass a file path as the target (for example 'out/extraction.md').",
             "On the command line, -o takes a folder; the file name comes from the profile.",
         ),
-        exception=IsADirectoryError,
+        exception=(SimplibsExtractorError, IsADirectoryError),
     )
 
 

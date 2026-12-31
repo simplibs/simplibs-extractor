@@ -1,5 +1,7 @@
 from typing import NoReturn
 from simplibs.exception import ParamError
+# Outers
+from ...exceptions import SimplibsExtractorError
 
 
 def raise_missing_system_error(name: str) -> NoReturn:
@@ -14,13 +16,13 @@ def raise_missing_system_error(name: str) -> NoReturn:
 
     # 2. Raise structured ParamError wrapping a ValueError
     raise ParamError(
-        error_name="EXTRACTOR_PROFILE_INVALID",
+        error_name="EXTRACTOR_PROFILE_INVALID_ERROR",
         label="profile keys",
         value=name,
         problem=f"The profile {name!r} has no system.",
         expected=expected,
         how_to_fix=f"Provide {expected}.",
-        exception=ValueError,
+        exception=(SimplibsExtractorError, ValueError),
     )
 
 

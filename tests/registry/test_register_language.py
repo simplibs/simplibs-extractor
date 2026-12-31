@@ -32,14 +32,13 @@ def test_accepts_the_usual_language_names(language) -> None:
 
 
 def test_taken_suffix_gives_a_config_invalid_card(subtests) -> None:
-    """A second language for a taken suffix is refused (the built-in suffixes are taken from the start)."""
     assert_exception_function(
         subtests,
         lambda suffix: register_language(suffix, "x"),
         invalid_params=(".py",),
         valid_params=(".fresh",),
         exception_type=ParamError,
-        error_name="EXTRACTOR_CONFIG_INVALID",
+        error_name="EXTRACTOR_CONFIG_INVALID_ERROR",
         label="language of '.py'",
         value=".py",
         problem="A language is already registered for the suffix '.py'.",
@@ -87,7 +86,7 @@ def test_the_suffix_card_names_the_parameter(subtests) -> None:
         invalid_params=("lua",),
         valid_params=(".lua",),
         exception_type=ParamError,
-        error_name="EXTRACTOR_CONFIG_INVALID",
+        error_name="EXTRACTOR_CONFIG_INVALID_ERROR",
         label="parameter 'suffix'",
         value="lua",
         problem="'lua' is not a usable file suffix.",
@@ -102,7 +101,7 @@ def test_the_language_card_names_the_parameter(subtests) -> None:
         invalid_params=("a b",),
         valid_params=("lua",),
         exception_type=ParamError,
-        error_name="EXTRACTOR_CONFIG_INVALID",
+        error_name="EXTRACTOR_CONFIG_INVALID_ERROR",
         label="parameter 'language'",
         value="a b",
         problem="'a b' cannot be written after a code fence.",
@@ -119,3 +118,8 @@ def test_both_must_be_texts(suffix, language) -> None:
 def test_replace_existing_is_keyword_only() -> None:
     with pytest.raises(TypeError):
         register_language(".lua", "lua", True)  # type: ignore[misc]
+
+
+def test_the_shortest_suffix_is_a_dot_and_one_character() -> None:
+    register_language(".q", "q")
+    assert LANGUAGE_REGISTRY[".q"] == "q"

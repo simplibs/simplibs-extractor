@@ -24,7 +24,7 @@ Extraction: generic/all
   target : /home/me/my_project/extraction.md (written)
   files  : 4 ok, 1 skipped, 0 errors
   size   : 133 B in -> 502 B out (~115 tokens)
-  skipped: logo.png (not a text file)
+  skipped: logo.png (binary or not UTF-8 text)
 ```
 
 ```python
@@ -53,31 +53,22 @@ says "fine" and the real run fails. `simplibs-extractor` is built around those t
 * **One bad file never stops a run.** A file that cannot be read or transformed is a line in the
   report with its reason; the run continues. A configuration that cannot run fails **before any file
   is touched**.
-* **`skipped` is not `error`.** A binary file, a file over the size limit, an earlier output — left
-  out on purpose, not a problem. An `error` file was meant to be included and could not be; it makes
+* **Only `error` is an error.** `skipped` (a binary file, a file over the size limit, an earlier output) is
+  left out on purpose. `partial` is a file that a step could not handle fully: it warns, the file stays in
+  the output, and the report says why. An `error` file was meant to be included and could not be; it makes
   the run unsuccessful.
-* **`partial` is not `error` either.** A step that cannot handle a file fully (a Python 2 source for a Python
-  parser) does not fail it: the step warns, the file stays in the output as the steps left it, and the report
-  says why. The run is still successful.
 * **The output is never its own input.** The target and the files you list are removed from the scan,
   and every output carries a **marker** in its first lines, so even `extraction (1).md` or a backup
   is recognised and skipped on the next run.
-* **A dry run tells the truth.** It makes exactly the decisions a real run makes — including refusing
-  an existing output under the `error` policy — and writes nothing.
-* **Rules judge the relative path.** A project that merely lies inside a folder called `tests` is not
-  dropped as "a test". What a rule can see is the path **inside** the source, so a profile works the
-  same wherever the project is.
-* **A config can only narrow.** The `include` you pass is combined with the profile's by AND, the
-  `exclude` by OR; a config never widens what a profile selected.
-* **Safe by default.** One megabyte per file, housekeeping folders (`.git`, `node_modules`, virtual
-  environments, ...) and half-written drafts are never scanned, the output is written atomically
-  (draft and swap), and only the **name** of the source folder — never its absolute path — goes into
-  the output.
-* **Every error is a card.** A wrong call is a structured card from
-  [`simplibs-exception`](https://pypi.org/project/simplibs-exception/) with a name starting with
-  `EXTRACTOR_`: what, why, how to fix. The library defines no exception classes of its own.
-* **Layers that only look left.** `annotations` ← `constants` ← `definitions` ←
-  `registry` ← `logic` ← `plugins` ← `scripts` ← `cli`.
+* **Rules judge the relative path, and a config can only narrow.** A project inside a folder called `tests`
+  is not dropped as "a test". Your `include` is combined with the profile's by AND, your `exclude` by OR.
+* **Safe by default.** One megabyte per file, housekeeping folders and drafts are never scanned, the output
+  is written atomically, and only the **name** of the source folder goes into it. A dry run makes the same
+  decisions as a real run and writes nothing.
+* **Every error is a card.** A wrong call says what, why and how to fix, has a name that starts with
+  `EXTRACTOR_` and carries the mark `SimplibsExtractorError`.
+* **Layers that only look left.** `exceptions` ← `annotations` ← `constants` ← `definitions` ← `registry` ←
+  `logic` ← `plugins` ← `scripts` ← `cli` ← `testing`.
 
 ---
 
@@ -88,17 +79,23 @@ pip install simplibs-extractor
 ```
 
 Requires Python 3.11+. The command is available as `simplibs-extractor` and as
-`python -m simplibs.extractor`. Runtime dependencies, all from the same family:
-[`simplibs-path`](https://pypi.org/project/simplibs-path/) and
-[`simplibs-file`](https://pypi.org/project/simplibs-file/) (scanning, reading, atomic writing),
-[`simplibs-rules`](https://pypi.org/project/simplibs-rules/) and
-[`simplibs-actions`](https://pypi.org/project/simplibs-actions/) (the rules and steps of a profile),
-[`simplibs-markdown`](https://pypi.org/project/simplibs-markdown/) (the Markdown output),
-[`simplibs-cli`](https://pypi.org/project/simplibs-cli/),
-[`simplibs-logger`](https://pypi.org/project/simplibs-logger/) and
-[`simplibs-style`](https://pypi.org/project/simplibs-style/) (the command line),
-[`simplibs-validate`](https://pypi.org/project/simplibs-validate/) and
-[`simplibs-exception`](https://pypi.org/project/simplibs-exception/).
+`python -m simplibs.extractor`. Runtime dependencies (installed automatically):
+
+* [`simplibs-exception`](https://pypi.org/project/simplibs-exception/): the error cards.
+* [`simplibs-validate`](https://pypi.org/project/simplibs-validate/): `@validate_call` and `@validate_dataclass`.
+* [`simplibs-path`](https://pypi.org/project/simplibs-path/): scanning, normalized and relative paths, unique names.
+* [`simplibs-file`](https://pypi.org/project/simplibs-file/): reading, the text check, the atomic write, the backup.
+* [`simplibs-rules`](https://pypi.org/project/simplibs-rules/): the `include` and `exclude` rules.
+* [`simplibs-actions`](https://pypi.org/project/simplibs-actions/): the steps of a profile.
+* [`simplibs-markdown`](https://pypi.org/project/simplibs-markdown/): the Markdown output.
+* [`simplibs-cli`](https://pypi.org/project/simplibs-cli/): the questions and the failure summary of the command.
+* [`simplibs-logger`](https://pypi.org/project/simplibs-logger/): the logger of the command.
+* [`simplibs-style`](https://pypi.org/project/simplibs-style/): the colors of the command.
+
+> ⚠️ **Migration note (1.0.0).** Error names now end with `_ERROR` (`EXTRACTOR_TARGET_EXISTS_ERROR`).
+> `overwrite` replaces only an earlier output of the extractor; use `force` to replace any file. Files that
+> look like secrets are skipped. `generate_local_script` takes a profile key, not a `Profile` object. The
+> marker counts only when it stands alone on its line.
 
 A language **add-on** is installed the same way — `pip install simplibs-extractor-python` — and its
 profiles show up on their own in `simplibs-extractor --list-systems`. Nothing needs to be imported. From
@@ -176,7 +173,7 @@ result = extract(source="my_project", dry_run=True)    # everything is a keyword
 
 result.success                                          # -> True
 [f.relative for f in result.ok_files]                   # -> ['README.md', 'src/app.py', 'src/config.py', 'tests/test_app.py']
-[(f.relative, f.reason) for f in result.skipped_files]  # -> [('logo.png', 'not a text file')]
+[(f.relative, f.reason) for f in result.skipped_files]  # -> [('logo.png', 'binary or not UTF-8 text')]
 result.tokens_estimate                                  # -> 115     a rough guess: characters / 4
 print(format_summary(result))                           # the same text the command prints
 ```
@@ -201,6 +198,7 @@ relative path plus **steps** that transform each file's text (any `Action` — t
 import re
 from simplibs.extractor import Profile, extract, register_profile
 from simplibs.path.rules import HasSuffix, ParentNameIs
+from simplibs.rules import IsIn
 from simplibs.text.actions import RemoveMatches
 from simplibs.text.presets import COMPACT
 
@@ -208,7 +206,7 @@ register_profile(Profile(
     system="python", name="code-clean",
     description="Python sources without comments and blank lines.",
     include=HasSuffix(".py"),                                   # a rule on the path inside the source
-    exclude=ParentNameIs("tests"),                              # a file directly in a folder named tests
+    exclude=ParentNameIs(IsIn(("tests",))),                              # a file directly in a folder named tests
     steps=RemoveMatches(pattern=re.compile(r"#.*")) >> COMPACT,  # one Action for every file
     output_name="python_clean.md",
 ))
@@ -274,7 +272,7 @@ The command loads add-ons itself; from Python, `load_plugins()` does it (`extrac
 | **Read**      | Per file, cheapest check first: binary → generated by us → too large → read; reports `skipped` or `error` and never raises for a file | decides which files are taken               |
 | **Transform** | Runs the profile's steps on the text (the action of the file's suffix, or the one for all); a step that fails marks **that file** `error`, one that warns marks it `partial` | sees a path, only the text                  |
 | **Render**    | Turns the entries into one text through the renderer of the format; writes the marker, the title and the tree                  | touches the disk                            |
-| **Write**     | `overwrite`, `unique`, `backup` or `error`; a dry run decides the same and stops; the write itself is atomic                  | writes in a dry run                         |
+| **Write**     | `overwrite` (earlier outputs only), `force`, `unique`, `backup` or `error`; a dry run decides the same and stops; the write itself is atomic                  | writes in a dry run                         |
 | **Report**    | Builds the `ExtractionResult`: per-file reports, sizes, a token estimate, success                                             | prints (the command and scripts do)         |
 
 Two kinds of failure, two behaviours. A **configuration that cannot run** (a missing source, an
@@ -291,6 +289,7 @@ almost always a wrong filter or a wrong folder, and a file with just a title wou
 
 ```
 src/simplibs/extractor/
+├── exceptions/           ◄── SimplibsExtractorError, the mark of the errors
 ├── annotations/          ◄── FileStatus, OutputFormat, OverwritePolicy, StepsSpec
 ├── constants/            ◄── DEFAULT_*, GENERATED_MARKER, LANGUAGE_BY_SUFFIX, PLUGIN_GROUP, SCRIPT_TEMPLATE, ...
 ├── definitions/          ◄── Frozen dataclasses: ExtractionConfig, Profile, ExtractionResult, FileReport, Entry
@@ -298,7 +297,7 @@ src/simplibs/extractor/
 ├── logic/                ◄── The six phases and the run
 │   ├── select/  read/  transform/  render/  write/  report/
 │   ├── extract.py  extract_many.py  failure_result.py   ◄── The run: the phases put together
-│   └── _common/  _helpers/                              ◄── Private helpers of the phases and of the run
+│   └── _commons/  _helpers/                              ◄── Private helpers of the phases and of the run
 ├── plugins/              ◄── load_plugins: add-ons found through entry points
 ├── scripts/              ◄── extract_here, generate_local_script
 ├── cli/                  ◄── The command (not imported by the package root)
@@ -308,7 +307,7 @@ src/simplibs/extractor/
 └── py.typed
 ```
 
-Folders named `_validations/`, `_helpers/` and `_common/` are private: they hold the functions that raise the
+The folder `exceptions/` holds the mark of the library. Folders named `_validations/`, `_helpers/` and `_commons/` are private: they hold the functions that raise the
 library's error cards and the small helpers of the code next to them.
 
 Everything a program needs is importable from `simplibs.extractor`. Two things are the exception:
@@ -339,13 +338,13 @@ and never to the screen.
 | Function                | Description / Parameters                                                                                              |
 |-------------------------|-----------------------------------------------------------------------------------------------------------------------|
 | `extract_here`          | Extracts the folder a script lies in into a file next to it; the script itself is left out (`anchor`, `profile=None`, keyword-only: `output_name=None`, `quiet=False`, `logger=None`, any `ExtractionConfig` field). Prints the summary unless `quiet`. |
-| `generate_local_script`  | Writes a ready-to-run `extract_here.py` (`path`, `profile=None`, keyword-only: `overwrite=False`); only the profile's **key** is stored. |
+| `generate_local_script`  | Writes a ready-to-run `extract_here.py` (`path`, `profile=None` — a key, not a `Profile` object — and keyword-only `overwrite=False`); only the key is stored. |
 
 ➡️ [README_EXTRACTOR_SCRIPTS](https://github.com/simplibs/simplibs-extractor/blob/main/docs/README_EXTRACTOR_SCRIPTS.md)
 
 ---
 
-## 🧩 Profiles, registry and add-ons
+## 📇 Profiles, registry and add-ons
 
 | Function               | Description / Parameters                                                                                          |
 |------------------------|-------------------------------------------------------------------------------------------------------------------|
@@ -367,11 +366,11 @@ and never to the screen.
 
 ---
 
-## 📦 `definitions/` — Data objects
+## 🧱 `definitions/` — Data objects
 
 | Class              | Description                                                                                                               |
 |--------------------|---------------------------------------------------------------------------------------------------------------------------|
-| `ExtractionConfig` | Everything one run needs: `source`, `target`, `profile`, `include`, `exclude`, `ignore_names`, `recursive`, `format`, `overwrite`, `dry_run`, `max_file_size`, `add_tree`, `title`, `skip_paths`. Frozen and validated. |
+| `ExtractionConfig` | Everything one run needs: `source`, `target`, `profile`, `include`, `exclude`, `ignore_names`, `recursive`, `format`, `overwrite`, `dry_run`, `max_file_size`, `add_tree`, `title`, `skip_paths`, `include_secrets`. Frozen and validated. |
 | `Profile`          | A named set of selection rules and steps: `system`, `name`, `description`, `include`, `exclude`, `steps`, `output_name`, `format`; `key` is `"system/name"`. Frozen and validated when built. |
 | `ExtractionResult` | The outcome of one run: `config`, `profile_key`, `target`, `written`, `dry_run`, `files`, `bytes_in`, `bytes_out`, `tokens_estimate`, `duration`, `fatal`; properties `ok_files`, `partial_files`, `skipped_files`, `error_files`, `success`. |
 | `FileReport`       | What happened to one file: `path`, `relative`, `status` (`ok`, `partial`, `skipped`, `error`), `reason`, `bytes_in`, `bytes_out`. |
@@ -380,7 +379,7 @@ and never to the screen.
 `bytes_out` of an `ExtractionResult` is the size of the whole **rendered output** (title, tree and fences
 included); the `bytes_out` of a `FileReport` is the size of that file's text **after the steps** — so the
 report shows what a profile saves, file by file. `RenderContext`, the other object a renderer receives, is
-described with the [output formats](#-output-formats).
+described with the [output formats](#️-output-formats).
 
 ➡️ [README_EXTRACTOR_DEFINITIONS](https://github.com/simplibs/simplibs-extractor/blob/main/docs/README_EXTRACTOR_DEFINITIONS.md)
 
@@ -391,7 +390,7 @@ described with the [output formats](#-output-formats).
 Two formats are built in, registered through the same door as any later one (the core never branches
 on a format name). Both start with the **marker** `simplibs-extractor:generated` in their first
 lines, which is how an output is recognised — whatever it is called — when it lies in a scanned folder.
-**A renderer of your own should write the marker too** (`GENERATED_MARKER`, in its first three lines), or its output would be read back as input on the next run.
+**A renderer of your own should write the marker too** (`GENERATED_MARKER`, in its first three lines, alone on the line, bare or in a comment), or its output would be read back as input on the next run and `overwrite` would refuse to replace it.
 
 | Format     | What it looks like                                                                                                                  |
 |------------|-------------------------------------------------------------------------------------------------------------------------------------|
@@ -413,7 +412,7 @@ lines, which is how an output is recognised — whatever it is called — when i
 
 ```
 simplibs-extractor [SYSTEM] [PROFILES] [SOURCE] [-o FOLDER] [--format NAME] [--overwrite POLICY]
-                   [--no-tree] [--dry-run] [-q] [-v | -vv] [--no-color]
+                   [--no-tree] [--dry-run] [--include-secrets] [-q] [-v | -vv] [--no-color] [--version]
 simplibs-extractor --list-systems | --list-profiles SYSTEM
 simplibs-extractor init [DIRECTORY] [--profile KEY] [--force]
 ```
@@ -424,7 +423,7 @@ simplibs-extractor init [DIRECTORY] [--profile KEY] [--force]
 | `SOURCE`              | The folder to extract from. A first word that is a folder and not a known profile is taken as the source: `simplibs-extractor ./src`. |
 | `-o`, `--output`      | The output **folder** (default: the source). The file name always comes from the profile.                      |
 | `--format`            | An output format; the choices are the registered ones. Default: the profile's.                                 |
-| `--overwrite`         | `overwrite` (default), `unique`, `backup` or `error`.                                                          |
+| `--overwrite`         | `overwrite` (default, earlier outputs only), `force`, `unique`, `backup` or `error`.                                                          |
 | `--no-tree`           | Leave the directory tree out of the output.                                                                    |
 | `--dry-run`           | Plan and report, write nothing.                                                                                |
 | `-q`, `-v`, `-vv`     | Only errors / more detail / everything; `--no-color` for plain text.                                           |
@@ -488,7 +487,7 @@ data for it.
 |-----------------------|----------------|------------------------------------------------------------------------------------------------------|
 | `FileStatus`          | Literal        | `"ok"`, `"partial"`, `"skipped"` or `"error"`.                                                                    |
 | `OutputFormat`        | Annotated type | The **name** of a format: lowercase, starts with a letter (`"markdown"`, `"json-manifest"`). Whether a renderer exists is checked when the config is resolved. |
-| `OverwritePolicy`     | Literal        | `"overwrite"`, `"unique"`, `"backup"` or `"error"`.                                                  |
+| `OverwritePolicy`     | Literal        | `"overwrite"`, `"force"`, `"unique"`, `"backup"` or `"error"`.                                                  |
 | `StepsSpec`           | Type alias     | `None`, one `Action`, or a mapping `suffix -> Action` (the key `"*"` is the fallback).               |
 | `DEFAULT_PROFILE_KEY` | Constant       | `"generic/all"`, the built-in profile: every text file, unchanged.                                   |
 | `GENERATED_MARKER`    | Constant       | `"simplibs-extractor:generated"`, the text that marks an output.                                     |
@@ -501,29 +500,43 @@ The other constants (`DEFAULT_MAX_FILE_SIZE` = 1 MB, `DEFAULT_OUTPUT_NAME` = `"e
 
 ---
 
+## 🛡️ Safety
+
+* **Your files are not replaced by accident.** `overwrite` (the default) replaces only an earlier output of this
+  library, recognized by its marker. Any other file is refused; `force` replaces it, `backup` keeps a copy.
+* **Files that look like secrets are left out** (`.env.*`, `*.pem`, `*.key`, `*.ppk`, `id_rsa` and other SSH keys,
+  `.netrc`, `.pypirc`, `.git-credentials`); `include_secrets=True` or `--include-secrets` includes them. A plain
+  `.env` is also in the default `ignore_names`. This is a check of file names, not a secret scanner: read an output
+  before you share it.
+* **Not thread-safe.** `extract()` collects the warnings of the steps through `warnings.catch_warnings`, which
+  changes a global. Run extractions one after another (or in separate processes).
+
+---
+
 ## ⚠️ Exceptions
 
-The library defines no exceptions of its own. A wrong call is a structured
-[`simplibs.exception`](https://pypi.org/project/simplibs-exception/) card with a name starting with
-`EXTRACTOR_`; a caller that wants "any error of this library" catches `SimpleError`. Problems of
-**single files** (a read that fails, a step that raises) are not exceptions at all — they are
-`error` lines in the result.
+A wrong call is a structured [`simplibs.exception`](https://pypi.org/project/simplibs-exception/) card
+with a name `EXTRACTOR_…_ERROR`. The library has one class of its own, the mark
+`SimplibsExtractorError`: every card and every refused parameter carries it. A missing or extra argument
+stays a plain `TypeError`. `SimpleError` catches the cards of all simplibs libraries. Problems of **single
+files** (a read that fails, a step that raises) are not exceptions; they are `error` lines in the result.
 
 | Error name                     | Class                | Wraps                | Raised when                                                                  |
 |--------------------------------|----------------------|----------------------|------------------------------------------------------------------------------|
-| `EXTRACTOR_CONFIG_INVALID`     | `ParamError`         | `ValueError`         | An unknown config parameter, a missing `source`, an unknown output format, a bad `output_name` or script name, a renderer name that is taken, `chars_per_token <= 0`, unusable command-line arguments |
-| `EXTRACTOR_PROFILE_EXISTS`     | `AlreadyExistsError` | `ValueError`         | `register_profile` gets a key that is registered and `replace_existing` is `False` |
-| `EXTRACTOR_PROFILE_INVALID`    | `ParamError`         | `ValueError`         | A `Profile` is built with an unusable system, name, `output_name` or `steps` key; `expand_profile_keys` gets a name without a system, or nothing |
-| `EXTRACTOR_PROFILE_NOT_FOUND`  | `NotFoundError`      | `LookupError`        | A profile key is not registered (the card lists the registered ones)          |
-| `EXTRACTOR_SOURCE_NOT_FOUND`   | `NotFoundError`      | `FileNotFoundError`  | The source is not an existing directory                                       |
-| `EXTRACTOR_STEP_RESULT_INVALID` | `OperationError`    | `TypeError`          | A step returned something other than a `str` — reported against **that file** |
-| `EXTRACTOR_TARGET_EXISTS`      | `AlreadyExistsError` | `FileExistsError`    | The output exists and the policy is `error` (also in a dry run)               |
-| `EXTRACTOR_TARGET_IS_DIR`      | `StateError`         | `IsADirectoryError`  | The output path is an existing directory                                      |
+| `EXTRACTOR_CONFIG_INVALID_ERROR`     | `ParamError`         | `ValueError`         | An unknown config parameter, a missing `source`, an unknown output format, a bad `output_name` or script name, a renderer name that is taken, `chars_per_token <= 0`, unusable command-line arguments |
+| `EXTRACTOR_PROFILE_EXISTS_ERROR`     | `AlreadyExistsError` | `ValueError`         | `register_profile` gets a key that is registered and `replace_existing` is `False` |
+| `EXTRACTOR_PROFILE_INVALID_ERROR`    | `ParamError`         | `ValueError`         | A `Profile` is built with an unusable system, name, `output_name` or `steps` key; `expand_profile_keys` gets a name without a system, or nothing |
+| `EXTRACTOR_PROFILE_NOT_FOUND_ERROR`  | `NotFoundError`      | `LookupError`        | A profile key is not registered (the card lists the registered ones)          |
+| `EXTRACTOR_SOURCE_NOT_FOUND_ERROR`   | `NotFoundError`      | `FileNotFoundError`  | The source is not an existing directory                                       |
+| `EXTRACTOR_STEP_RESULT_INVALID_ERROR` | `OperationError`    | `TypeError`          | A step returned something other than a `str` — reported against **that file** |
+| `EXTRACTOR_TARGET_EXISTS_ERROR`      | `AlreadyExistsError` | `FileExistsError`    | The output exists and the policy is `error` (also in a dry run)               |
+| `EXTRACTOR_TARGET_IS_DIR_ERROR`      | `StateError`         | `IsADirectoryError`  | The output path is an existing directory                                      |
+| `EXTRACTOR_TARGET_NOT_GENERATED_ERROR` | `AlreadyExistsError` | `FileExistsError` | The policy is `overwrite` and the existing file was not written by this library |
 
 A write that fails for other reasons raises the cards of
 [`simplibs-file`](https://pypi.org/project/simplibs-file/) (`AccessError`, `ConversionError`), and a
 missing terminal the card of [`simplibs-cli`](https://pypi.org/project/simplibs-cli/)
-(`CLI_NOT_INTERACTIVE`).
+(`CLI_NOT_INTERACTIVE_ERROR`).
 
 What is an exception and what is not:
 
@@ -548,6 +561,7 @@ example and a look under the hood:
 |-----------|-------------------|
 | [ANNOTATIONS](https://github.com/simplibs/simplibs-extractor/blob/main/docs/README_EXTRACTOR_ANNOTATIONS.md) | `FileStatus`, `OutputFormat`, `OverwritePolicy`, `StepsSpec` |
 | [CONSTANTS](https://github.com/simplibs/simplibs-extractor/blob/main/docs/README_EXTRACTOR_CONSTANTS.md) | the fixed values: limits, names, the marker, the script template |
+| [EXCEPTIONS](https://github.com/simplibs/simplibs-extractor/blob/main/docs/README_EXTRACTOR_EXCEPTIONS.md) | `SimplibsExtractorError`, the mark of the errors |
 | [DEFINITIONS](https://github.com/simplibs/simplibs-extractor/blob/main/docs/README_EXTRACTOR_DEFINITIONS.md) | `ExtractionConfig`, `Profile`, `ExtractionResult`, `FileReport`, `Entry` |
 | [REGISTRY](https://github.com/simplibs/simplibs-extractor/blob/main/docs/README_EXTRACTOR_REGISTRY.md) | profiles and output formats by name |
 | [SELECT](https://github.com/simplibs/simplibs-extractor/blob/main/docs/logic/README_EXTRACTOR_SELECT.md) · [READ](https://github.com/simplibs/simplibs-extractor/blob/main/docs/logic/README_EXTRACTOR_READ.md) · [TRANSFORM](https://github.com/simplibs/simplibs-extractor/blob/main/docs/logic/README_EXTRACTOR_TRANSFORM.md) | phases 1–3: which files, what is in them, cleaning the text |

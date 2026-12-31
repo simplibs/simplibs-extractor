@@ -1,4 +1,6 @@
 from collections.abc import Sequence
+# Outers
+from .._commons import clean_name
 # Inners
 from ._helpers import format_tree_lines
 
@@ -18,7 +20,7 @@ def build_tree(paths: Sequence[str]) -> str:
     for path in paths:
         node = root
         for part in path.split("/"):
-            node = node.setdefault(part, {})
+            node = node.setdefault(clean_name(part), {})
 
     # 2. Draw it
     return "\n".join(format_tree_lines(root))

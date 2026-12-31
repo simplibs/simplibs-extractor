@@ -1,4 +1,4 @@
-# 🏷️ `annotations` — Shared Annotations
+# 🏷️ `extractor/annotations` — Shared Annotations
 
 The `annotations` package holds the types the whole library shares — the exact types the
 configuration, the profile, the report and the functions declare for their fields and parameters. They are
@@ -20,7 +20,7 @@ def export(name: OutputFormat, policy: OverwritePolicy = "overwrite") -> None: .
 
 export("markdown")                      # fine
 export("Markdown")                      # raises ValidationError — a format name is lowercase
-export("markdown", policy="clobber")    # raises ValidationError — not one of the four policies
+export("markdown", policy="clobber")    # raises ValidationError — not one of the five policies
 ```
 
 The same annotations are what `ExtractionConfig` and `Profile` use for their fields, so a mistake is
@@ -71,8 +71,9 @@ run meets an existing output. To an editor an annotated type is its plain base t
 **Type aliases**
 
 * [`StepsSpec`](#stepsspec)
+* [Errors of this package](#errors-of-this-package)
 
-[⬅️ Back to main README](../README.md#-annotations-and-constants)
+[⬅️ Back to main README](../README.md#️-annotations-and-constants)
 
 ---
 
@@ -105,8 +106,8 @@ from simplibs.extractor import extract
 
 result = extract(source="my_project", dry_run=True)
 
-[f.relative for f in result.ok_files]                   # -> ['README.md', 'src/app.py']
-[(f.relative, f.reason) for f in result.skipped_files]  # -> [('logo.png', 'not a text file')]
+[f.relative for f in result.ok_files]                   # -> ['README.md', 'src/app.py', 'src/config.py', 'tests/test_app.py']
+[(f.relative, f.reason) for f in result.skipped_files]  # -> [('logo.png', 'binary or not UTF-8 text')]
 result.error_files                                      # -> ()
 result.success                                          # -> True
 ```
@@ -148,19 +149,20 @@ What happens **when the output file already exists**.
 **Definition:**
 
 ```python
-OverwritePolicy = Literal["overwrite", "unique", "backup", "error"]
+OverwritePolicy = Literal["overwrite", "unique", "backup", "error", "force"]
 ```
 
-**Accepts:** `"overwrite"`, `"unique"`, `"backup"`, `"error"`.
+**Accepts:** `"overwrite"`, `"force"`, `"unique"`, `"backup"`, `"error"`.
 
 **Rejects:** anything else (`"replace"`, `"Overwrite"`, `True`, `None`).
 
 | Value         | If the output exists                                                              | Default |
 |---------------|-----------------------------------------------------------------------------------|:-------:|
-| `"overwrite"` | replaces it **atomically** (a draft is written first, then swapped in)            |   ✅    |
+| `"overwrite"` | replaces an **earlier output** atomically; refuses any other file        |   ✅    |
+| `"force"`     | replaces **any** file atomically                                                |         |
 | `"unique"`    | writes a numbered copy next to it (`extraction (1).md`) and leaves the old file   |         |
 | `"backup"`    | keeps the old file as a backup, then replaces it                                  |         |
-| `"error"`     | refuses to write — `EXTRACTOR_TARGET_EXISTS`, **also in a dry run**               |         |
+| `"error"`     | refuses to write — `EXTRACTOR_TARGET_EXISTS_ERROR`, **also in a dry run**               |         |
 
 If the output does not exist yet, all four simply write it.
 
@@ -174,15 +176,14 @@ extract(source="my_project", overwrite="unique")                # my_project/ext
 extract(source="my_project", overwrite="backup")                # the old output survives as a backup file
 extract(source="my_project", overwrite="error")                 # raises AlreadyExistsError if the output exists
 
-ExtractionConfig(source="my_project", overwrite="clobber")      # raises ValidationError — not one of the four
+ExtractionConfig(source="my_project", overwrite="clobber")      # raises ValidationError — not one of the five
 ```
 
-On the command line the same four words are the choices of `--overwrite`; the list is read from this
+On the command line the same five words are the choices of `--overwrite`; the list is read from this
 annotation, so a policy added here appears in the command's help by itself.
 
-**Why `"overwrite"` is the default.** An extractor is re-run constantly and its output is generated,
-never hand-edited. The replacement itself is atomic, so a run that stops halfway leaves the previous
-output intact.
+**Why `"overwrite"` is the default.** An extractor is re-run constantly and replaces its own output. A file it
+did not write must not be lost by default, so that needs `"force"`.
 
 **Why `"error"` fails in a dry run too.** A dry run reports what the real run *would* do. If it
 passed and the real run then refused, it would promise a write that never happens.
@@ -194,8 +195,15 @@ Details of the decision — the order of the checks, the numbered name, the back
 <summary>🔍 Under the hood</summary>
 
 ```python
-OverwritePolicy = Literal["overwrite", "unique", "backup", "error"]
-"""What happens when the output file already exists."""
+OverwritePolicy = Literal["overwrite", "unique", "backup", "error", "force"]
+"""What happens when the output file already exists.
+
+`"overwrite"` replaces it atomically, but only if it is an earlier output of
+this library (it carries the marker); any other file is refused. `"force"`
+replaces whatever is there. `"unique"` writes `name (1).ext` next to
+it, `"backup"` keeps the old file as a backup and then replaces it, `"error"`
+refuses to write.
+"""
 ```
 
 The write phase is the only place that reads it:
@@ -321,7 +329,7 @@ StepsSpec: TypeAlias = Action | Mapping[str, Action] | None
 
 **Rules for the mapping keys:** `"*"`, or a **lowercase** suffix that starts with a dot and has at least
 one more character (`".py"`, `".md"`). `"py"` and `".PY"` can never match a file and are refused when the
-profile is built (`EXTRACTOR_PROFILE_INVALID`).
+profile is built (`EXTRACTOR_PROFILE_INVALID_ERROR`).
 
 **Example usage:**
 
@@ -397,4 +405,10 @@ if isinstance(self.steps, Mapping):
 
 ---
 
-[⬅️ Back to main README](../README.md#-annotations-and-constants)
+### Errors of this package
+
+It raises no cards of its own: a value that does not fit an annotation is refused by `@validate_call` or `@validate_dataclass`.
+
+---
+
+[⬅️ Back to main README](../README.md#️-annotations-and-constants)

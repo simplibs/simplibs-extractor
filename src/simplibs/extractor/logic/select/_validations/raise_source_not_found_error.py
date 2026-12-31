@@ -1,6 +1,8 @@
 from pathlib import Path
 from typing import NoReturn
 from simplibs.exception import NotFoundError
+# Outers
+from ....exceptions import SimplibsExtractorError
 
 
 def raise_source_not_found_error(path: Path) -> NoReturn:
@@ -12,7 +14,7 @@ def raise_source_not_found_error(path: Path) -> NoReturn:
 
     # 1. Raise structured NotFoundError wrapping a FileNotFoundError
     raise NotFoundError(
-        error_name="EXTRACTOR_SOURCE_NOT_FOUND",
+        error_name="EXTRACTOR_SOURCE_NOT_FOUND_ERROR",
         label=f"source '{path}'",
         value=str(path),
         problem=f"'{path}' is not an existing directory.",
@@ -21,7 +23,7 @@ def raise_source_not_found_error(path: Path) -> NoReturn:
             "Check the path for typos.",
             "Create the directory, or point 'source' at the folder that holds the files.",
         ),
-        exception=FileNotFoundError,
+        exception=(SimplibsExtractorError, FileNotFoundError),
     )
 
 

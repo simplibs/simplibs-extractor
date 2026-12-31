@@ -3,13 +3,14 @@ from typing import Any
 from simplibs.exception import SimpleException
 from simplibs.validate import validate_call
 # Outers
+from ..exceptions import SimplibsExtractorError
 from ..definitions import ExtractionConfig, ExtractionResult
 # Inners
 from .extract import extract
 from .failure_result import failure_result
 
 
-@validate_call
+@validate_call(exception=SimplibsExtractorError)
 def extract_many(
     configs: Sequence[ExtractionConfig],
     *,

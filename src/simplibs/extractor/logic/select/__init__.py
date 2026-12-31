@@ -21,4 +21,5 @@ Plain imports, no `__all__`.
 | `resolve_ignore_names` | Function | The default or chosen names the scan skips.               |
 | `resolve_profile`      | Function | Turns a profile, a key or `None` into a profile.          |
 | `select_sources`       | Function | Collects the files an extraction takes.                   |
+| `_validations` | Folder | The errors of this folder. |
 """

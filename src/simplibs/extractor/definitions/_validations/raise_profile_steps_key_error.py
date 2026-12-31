@@ -1,5 +1,7 @@
 from typing import Any, NoReturn
 from simplibs.exception import ParamError
+# Outers
+from ...exceptions import SimplibsExtractorError
 
 
 def raise_profile_steps_key_error(value: Any) -> NoReturn:
@@ -14,13 +16,13 @@ def raise_profile_steps_key_error(value: Any) -> NoReturn:
 
     # 2. Raise structured ParamError wrapping a ValueError
     raise ParamError(
-        error_name="EXTRACTOR_PROFILE_INVALID",
+        error_name="EXTRACTOR_PROFILE_INVALID_ERROR",
         label="profile steps key",
         value=value,
         problem=f"The steps key {value!r} can never match a file.",
         expected=expected,
         how_to_fix=f"Provide {expected}.",
-        exception=ValueError,
+        exception=(SimplibsExtractorError, ValueError),
     )
 
 
