@@ -84,6 +84,10 @@ wrote"* into *"what the run will do"*.
 **Returns:** a [`Resolved`](../README_EXTRACTOR_DEFINITIONS.md#resolved) — a normalized source, a concrete
 target, a profile object and a known format.
 
+**Size limit:** a `max_file_size` you chose (any number or `None`) always wins, including `1_000_000` written
+out. While you leave the field alone, a profile with its own `max_file_size` replaces the default. That limit is
+not carried over when you reuse the resolved config with another profile.
+
 **Raises:**
 `ParamError` (`EXTRACTOR_CONFIG_INVALID_ERROR`) — a name in `overrides` is not a field of `ExtractionConfig`; there
 is neither a config nor a `source`; the format has no registered renderer.
@@ -175,8 +179,14 @@ def resolve_config(
     # 5. The format must have a renderer (raises with the list of known formats)
     get_renderer(output_format)
 
-    # 6. Everything is concrete from here on
-    resolved_config = dataclasses.replace(config, source=source, target=target)
+    # 6. A limit nobody chose comes from the profile, or stays the default
+    max_file_size = config.max_file_size
+    if isinstance(max_file_size, DefaultSize):
+        own = profile.max_file_size
+        max_file_size = DefaultSize(DEFAULT_MAX_FILE_SIZE if own is None else own)
+
+    # 7. Everything is concrete from here on
+    resolved_config = dataclasses.replace(config, source=source, target=target, max_file_size=max_file_size)
     return Resolved(resolved_config, profile, output_format)
 ```
 

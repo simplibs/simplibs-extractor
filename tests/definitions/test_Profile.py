@@ -204,3 +204,17 @@ def test_replace_checks_the_new_value_again() -> None:
 def test_profiles_with_the_same_values_are_equal() -> None:
     assert Profile("python", "x") == Profile("python", "x")
     assert Profile("python", "x") != Profile("python", "y")
+
+
+def test_max_file_size_is_not_set_by_default() -> None:
+    from simplibs.extractor import Profile
+
+    assert Profile("a", "b").max_file_size is None
+
+
+def test_max_file_size_is_validated() -> None:
+    from simplibs.exception import ValidationError
+    from simplibs.extractor import Profile
+
+    with pytest.raises(ValidationError):
+        Profile("a", "b", max_file_size=-1)

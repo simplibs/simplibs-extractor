@@ -15,4 +15,5 @@ not silently dropped.
 
 ## Not a Fixed Rule
 `ExtractionConfig.max_file_size` overrides it; `None` switches the limit off.
+A profile's own `max_file_size` replaces it while the caller sets no limit.
 """

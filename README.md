@@ -371,7 +371,7 @@ and never to the screen.
 | Class              | Description                                                                                                               |
 |--------------------|---------------------------------------------------------------------------------------------------------------------------|
 | `ExtractionConfig` | Everything one run needs: `source`, `target`, `profile`, `include`, `exclude`, `ignore_names`, `recursive`, `format`, `overwrite`, `dry_run`, `max_file_size`, `add_tree`, `title`, `skip_paths`, `include_secrets`. Frozen and validated. |
-| `Profile`          | A named set of selection rules and steps: `system`, `name`, `description`, `include`, `exclude`, `steps`, `output_name`, `format`; `key` is `"system/name"`. Frozen and validated when built. |
+| `Profile`          | A named set of selection rules and steps: `system`, `name`, `description`, `include`, `exclude`, `steps`, `output_name`, `format`, `max_file_size`; `key` is `"system/name"`. Frozen and validated when built. |
 | `ExtractionResult` | The outcome of one run: `config`, `profile_key`, `target`, `written`, `dry_run`, `files`, `bytes_in`, `bytes_out`, `tokens_estimate`, `duration`, `fatal`; properties `ok_files`, `partial_files`, `skipped_files`, `error_files`, `success`. |
 | `FileReport`       | What happened to one file: `path`, `relative`, `status` (`ok`, `partial`, `skipped`, `error`), `reason`, `bytes_in`, `bytes_out`. |
 | `Entry`            | One file ready to be rendered: `relative`, `suffix`, `text`.                                                               |

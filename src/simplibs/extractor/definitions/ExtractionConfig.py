@@ -8,6 +8,7 @@ from ..exceptions import SimplibsExtractorError
 from ..annotations import OutputFormat, OverwritePolicy
 from ..constants import DEFAULT_MAX_FILE_SIZE
 # Inners
+from .DefaultSize import DefaultSize
 from .Profile import Profile
 
 
@@ -28,6 +29,7 @@ class ExtractionConfig:
         overwrite: What to do when the output exists.
         dry_run: Plan everything, write nothing.
         max_file_size: Larger files are skipped; `None` switches the limit off.
+            Left at the default, a profile's own `max_file_size` replaces it.
         add_tree: Whether the output starts with a directory tree.
         title: The heading of the output; `None` means a generated one.
         skip_paths: Extra files that never enter the extraction (for example an embedded script).
@@ -45,7 +47,7 @@ class ExtractionConfig:
     format: OutputFormat | None = None
     overwrite: OverwritePolicy = "overwrite"
     dry_run: bool = False
-    max_file_size: ByteCount | None = DEFAULT_MAX_FILE_SIZE
+    max_file_size: ByteCount | None = DefaultSize(DEFAULT_MAX_FILE_SIZE)
     add_tree: bool = True
     title: str | None = None
     skip_paths: tuple[PathLike, ...] = ()
@@ -67,6 +69,10 @@ AND or by OR.
 ## The Config Can Only Narrow
 `include` is combined with the profile's by AND and `exclude` by OR, so a
 config never widens what a profile selected.
+
+## A Default That Can Be Recognized
+The default limit is a `DefaultSize`, so a profile's limit never replaces a
+number the caller wrote, not even the same one.
 
 ## Raw Values
 `source`, `target` and `profile` are stored as given. Normalizing and

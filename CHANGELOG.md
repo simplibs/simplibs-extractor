@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [1.1.0] - 2027-01-02
+
+### ✨ Added
+
+* `Profile.max_file_size`: a profile can set the size limit it needs; it applies unless the caller sets `max_file_size`
+
+---
+
 ## [1.0.0] - 2026-12-31
 
 ### 🔄 Changed

@@ -1,5 +1,6 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
+from simplibs.file import ByteCount
 from simplibs.path import is_valid_filename
 from simplibs.rules import Rule
 from simplibs.validate import validate_dataclass
@@ -33,6 +34,8 @@ class Profile:
         steps: How file text is transformed (see `StepsSpec`).
         output_name: The file name of the output.
         format: The output format.
+        max_file_size: The size limit this profile needs, in bytes; `None` means it has none of its own.
+            It applies unless the caller sets a limit.
     """
 
     system: str
@@ -43,6 +46,7 @@ class Profile:
     steps: StepsSpec = None
     output_name: str = DEFAULT_OUTPUT_NAME
     format: OutputFormat = "markdown"
+    max_file_size: ByteCount | None = None
 
     def __post_init__(self) -> None:
 
@@ -90,6 +94,11 @@ first run that happens to use it.
 ## Decorator Order
 `@validate_dataclass` sits above `@dataclass`, as its README requires: it
 wraps the `__init__` that `@dataclass` has just generated.
+
+## Its Own Size Limit
+Some profiles exist for large files (data, notebooks): their steps shrink a
+file that the default limit would never let in. `max_file_size` says so;
+`resolve_config` decides which limit wins.
 
 ## Frozen
 A registered profile is shared by every run; nobody may change it afterwards.

@@ -100,7 +100,7 @@ Every file leaves the read and transform phases as a `FileReport` and — if it 
 | `format`        | `OutputFormat \| None`        | `None`        | The output format; `None` means the profile's.                                                       |
 | `overwrite`     | `OverwritePolicy`             | `"overwrite"` | What happens when the output exists.                                                                 |
 | `dry_run`       | `bool`                        | `False`       | Plan everything, write nothing.                                                                      |
-| `max_file_size` | `ByteCount \| None`           | `1_000_000`   | Larger files are skipped; `None` switches the limit off.                                             |
+| `max_file_size` | `ByteCount \| None`           | `1_000_000`   | Larger files are skipped; `None` switches the limit off. Left alone, a profile's limit replaces it.  |
 | `add_tree`      | `bool`                        | `True`        | Whether the output starts with a directory tree.                                                     |
 | `title`         | `str \| None`                 | `None`        | The heading of the output; `None` means `Extraction: <source folder name>`.                          |
 | `skip_paths`    | `tuple[PathLike, ...]`        | `()`          | Extra files that never enter the extraction (for example an embedded script).                        |
@@ -156,6 +156,10 @@ different profile.
 (version-control and cache folders and the like) **plus** the draft files of `SafeFileWriter`. A set you give
 **replaces the default completely** — it is not added to it.
 
+**Default or your choice.** The default limit is a `DefaultSize`, an `int` that marks a value nobody chose.
+A [`Profile`](#profile) with its own `max_file_size` replaces only that one; a number you write, even
+`1_000_000`, stays.
+
 **Raw values.** `source`, `target` and `profile` are stored **as given**. Normalizing them and looking the
 profile up is the job of [`resolve_config`](logic/README_EXTRACTOR_SELECT.md), which returns a
 [`Resolved`](#resolved).
@@ -178,7 +182,7 @@ class ExtractionConfig:
     format: OutputFormat | None = None
     overwrite: OverwritePolicy = "overwrite"
     dry_run: bool = False
-    max_file_size: ByteCount | None = DEFAULT_MAX_FILE_SIZE
+    max_file_size: ByteCount | None = DefaultSize(DEFAULT_MAX_FILE_SIZE)
     add_tree: bool = True
     title: str | None = None
     skip_paths: tuple[PathLike, ...] = ()
@@ -229,6 +233,7 @@ is called. Registered under the key `"system/name"`.
 | `steps`       | `StepsSpec`           | `None`            | How file text is transformed — nothing, one `Action`, or a mapping `suffix -> Action`.   |
 | `output_name` | `str`                 | `"extraction.md"` | The file name of the output.                                                             |
 | `format`      | `OutputFormat`        | `"markdown"`      | The output format.                                                                       |
+| `max_file_size` | `ByteCount \| None` | `None`            | The size limit this profile needs, in bytes; it applies unless you set a limit yourself. |
 
 **Returns:** a frozen `Profile`, with the property:
 
@@ -312,6 +317,7 @@ class Profile:
     steps: StepsSpec = None
     output_name: str = DEFAULT_OUTPUT_NAME
     format: OutputFormat = "markdown"
+    max_file_size: ByteCount | None = None
 
     def __post_init__(self) -> None:
 

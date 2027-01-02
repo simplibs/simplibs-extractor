@@ -3,7 +3,8 @@ from collections.abc import Mapping
 from typing import Any
 from simplibs.path import normalize_path
 # Outers
-from ...definitions import ExtractionConfig, Resolved
+from ...constants import DEFAULT_MAX_FILE_SIZE
+from ...definitions import DefaultSize, ExtractionConfig, Resolved
 from ...registry import get_renderer
 # Inners
 from .resolve_profile import resolve_profile
@@ -60,8 +61,14 @@ def resolve_config(
     # 5. The format must have a renderer (raises with the list of known formats)
     get_renderer(output_format)
 
-    # 6. Everything is concrete from here on
-    resolved_config = dataclasses.replace(config, source=source, target=target)
+    # 6. A limit nobody chose comes from the profile, or stays the default
+    max_file_size = config.max_file_size
+    if isinstance(max_file_size, DefaultSize):
+        own = profile.max_file_size
+        max_file_size = DefaultSize(DEFAULT_MAX_FILE_SIZE if own is None else own)
+
+    # 7. Everything is concrete from here on
+    resolved_config = dataclasses.replace(config, source=source, target=target, max_file_size=max_file_size)
     return Resolved(resolved_config, profile, output_format)
 
 
@@ -76,6 +83,12 @@ found after a scan they would cost the whole scan.
 ## Unknown Parameters Are Checked by Name
 `extract(sourse=...)` must not disappear into `**overrides`. The card lists
 the valid names.
+
+## Which Size Limit Wins
+A limit the caller chose (any number, or `None`) always wins. While the config
+holds a `DefaultSize`, a profile with its own `max_file_size` replaces it. The
+result is a `DefaultSize` again, so a resolved config reused with another
+profile does not carry the first profile's limit along.
 
 ## The Target Is Never `None` Afterwards
 `source / profile.output_name` unless the caller chose a path.

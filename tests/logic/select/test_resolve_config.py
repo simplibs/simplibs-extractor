@@ -276,3 +276,42 @@ def test_the_source_can_be_overridden(source, tmp_path) -> None:
     other.mkdir()
     resolved = resolve_config(ExtractionConfig(source=source), {"source": other})
     assert resolved.config.source == normalize_path(other)
+
+
+@pytest.mark.parametrize(
+    ("profile_limit", "overrides", "expected"),
+    [
+        (None, {}, 1_000_000),
+        (5_000_000, {}, 5_000_000),
+        (5_000_000, {"max_file_size": 10}, 10),
+        (5_000_000, {"max_file_size": None}, None),
+        (500, {"max_file_size": 1_000_000}, 1_000_000),
+        (500, {}, 500),
+    ],
+)
+def test_which_size_limit_wins(tmp_path, profile_limit, overrides, expected) -> None:
+    from simplibs.extractor import Profile
+    from simplibs.extractor.logic.select import resolve_config
+
+    profile = Profile("a", "b", max_file_size=profile_limit)
+
+    plan = resolve_config(None, {"source": tmp_path, "profile": profile, **overrides})
+
+    assert plan.config.max_file_size == expected
+
+
+@pytest.mark.parametrize(
+    ("second_limit", "expected"),
+    [(None, 1_000_000), (700, 700)],
+)
+def test_a_profile_limit_is_not_carried_to_the_next_profile(tmp_path, second_limit, expected) -> None:
+    from simplibs.extractor import Profile
+    from simplibs.extractor.logic.select import resolve_config
+
+    first = Profile("a", "first", max_file_size=5_000_000)
+    second = Profile("a", "second", max_file_size=second_limit)
+    resolved = resolve_config(None, {"source": tmp_path, "profile": first}).config
+
+    plan = resolve_config(resolved, {"profile": second})
+
+    assert plan.config.max_file_size == expected

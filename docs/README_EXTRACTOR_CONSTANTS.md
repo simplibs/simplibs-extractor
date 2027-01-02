@@ -82,7 +82,8 @@ The **largest file, in bytes, that is read into an extraction** — one megabyte
 DEFAULT_MAX_FILE_SIZE: Final[int] = 1_000_000
 ```
 
-**Used as:** the default of `ExtractionConfig.max_file_size`. A larger file is not read; it is reported as
+**Used as:** the default of `ExtractionConfig.max_file_size`; while you leave that field alone, a profile's own
+`max_file_size` replaces it. A larger file is not read; it is reported as
 `skipped` with its size and the limit as the reason.
 
 **Example usage:**

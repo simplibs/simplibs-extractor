@@ -439,3 +439,13 @@ def test_a_secret_stays_out_unless_the_config_asks(tmp_path) -> None:
     assert "PRIVATE-KEY" not in out.read_text(encoding="utf-8")
     extract(source=tmp_path, target=out, include_secrets=True)
     assert "PRIVATE-KEY" in out.read_text(encoding="utf-8")
+
+
+def test_a_profile_with_its_own_limit_takes_a_larger_file(tmp_path) -> None:
+    from simplibs.extractor import Profile
+
+    (tmp_path / "big.txt").write_text("a" * 1_000_001)
+    profile = Profile("a", "b", max_file_size=2_000_000)
+
+    assert [f.relative for f in extract(source=tmp_path, profile=profile, dry_run=True).ok_files] == ["big.txt"]
+    assert not extract(source=tmp_path, dry_run=True).ok_files
